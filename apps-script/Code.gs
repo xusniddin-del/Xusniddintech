@@ -1,90 +1,377 @@
 /**
- * Xusniddin Tech — saytdagi arizalarni qabul qiladi:
- * 1) Google Sheets'ga yozadi ("Arizalar" varag'i)
- * 2) @Xusniddintech_bot orqali adminlarga Telegram xabar yuboradi
+ * XUSNIDDIN TECH — platforma backendi (Google Apps Script + Google Sheets)
+ * Sayt arizalari, kabinet, admin panel va platforma boti shu bitta faylda.
  *
- * O'RNATISH (bir marta, 5 daqiqa):
- * 1. sheets.new — yangi jadval oching. Kengaytmalar → Apps Script.
- * 2. Shu faylni to'liq nusxalab qo'ying va saqlang.
- * 3. Loyiha sozlamalari (⚙) → Script Properties → quyidagilarni qo'shing:
- *      BOT_TOKEN   = BotFather bergan token
- *      ADMIN_IDS   = arizalar boradigan Telegram ID'lar, vergul bilan (masalan: 123456789,987654321)
- *    ID'ni bilish uchun @userinfobot ga /start yozing. Har bir admin avval botga /start bosgan bo'lishi kerak.
- * 4. Deploy → New deployment → turi: Web app
- *      Execute as: Me   |   Who has access: Anyone
- * 5. Berilgan "Web app URL" ni sayt fayli app.js ichidagi CONFIG.APPS_SCRIPT_URL ga qo'ying.
- *
- * Token faqat shu yerda saqlanadi — saytda ko'rinmaydi.
+ * O'RNATISH (bir marta, ~10 daqiqa):
+ * 1. @BotFather → /newbot → platforma uchun YANGI bot oching (masalan @xusniddintech_kabinet_bot).
+ *    Eski @Xusniddintech_bot ga tegmang — u o'z ishini qilaversin.
+ * 2. sheets.new → yangi jadval → Kengaytmalar → Apps Script → shu kodni to'liq qo'ying → Saqlash.
+ * 3. ⚙ Loyiha sozlamalari → Script Properties:
+ *      BOT_TOKEN  = yangi botning tokeni
+ *      ADMIN_IDS  = adminlar Telegram ID'si, vergul bilan (masalan: 123456789,987654321)
+ *      KARTA      = to'lov uchun karta raqami va egasi (masalan: 8600 1234 5678 9012 · Xusniddin S.)
+ *      SAYT       = https://xusniddintech.uz
+ * 4. Yuqoridan funksiya tanlang: setup → Run (ruxsat so'raydi — "Allow").
+ *    Jadvallar yaratiladi, kurslar va darslar namunasi qo'shiladi.
+ * 5. Deploy → New deployment → Web app · Execute as: Me · Who has access: Anyone → Deploy.
+ *    Berilgan /exec manzilini Script Properties ga WEBAPP_URL deb qo'shing.
+ * 6. Funksiya: setWebhook → Run. Bot endi shu skriptga ulandi.
+ * 7. /exec manzilini saytdagi config.js faylidagi API ga yozing.
+ * Kodni o'zgartirsangiz: Deploy → Manage deployments → ✎ → Version: New version → Deploy (URL o'zgarmaydi).
  */
 
-const SHEET_NAME = "Arizalar";
-const COLUMNS = ["Sana", "Ism", "Telefon", "Yosh", "Format", "Kurs", "Vaqt", "Ota-ona telefoni", "Sahifa", "Holat"];
+const P = PropertiesService.getScriptProperties();
+const prop = k => (P.getProperty(k) || "").trim();
+const ADMINS = () => prop("ADMIN_IDS").split(",").map(s => s.trim()).filter(String);
+const isAdmin = id => ADMINS().indexOf(String(id)) >= 0;
+const NOW = () => new Date();
+const TZ = "Asia/Tashkent";
+const fmtD = d => Utilities.formatDate(new Date(d), TZ, "dd.MM.yyyy HH:mm");
+const som = n => Number(n || 0).toLocaleString("ru-RU").replace(/ /g, " ") + " so'm";
 
-function doPost(e) {
-  try {
-    const d = JSON.parse(e.postData.contents || "{}");
-    const clean = v => String(v == null ? "" : v).replace(/[<>]/g, "").slice(0, 200);
+const TARIFLAR = [
+  { id: "klub1", nom: "AI Klub · 1 oy", summa: 99000, oy: 1 },
+  { id: "klub3", nom: "AI Klub · 3 oy", summa: 267000, oy: 3 },
+  { id: "klub6", nom: "AI Klub · 6 oy", summa: 504000, oy: 6 },
+  { id: "klub12", nom: "AI Klub · 12 oy", summa: 948000, oy: 12 },
+  { id: "k:on-vibe", nom: "Vibe coding kursi", summa: 699000, kurs: "on-vibe" },
+  { id: "k:on-prompt", nom: "Prompt injiniring kursi", summa: 699000, kurs: "on-prompt" },
+  { id: "k:on-ks", nom: "Kompyuter savodxonligi kursi", summa: 699000, kurs: "on-ks" }
+];
 
-    // oddiy tekshiruv: bo'sh yoki soxta so'rovlarni o'tkazmaymiz
-    const phone = clean(d.telefon).replace(/[^\d+]/g, "");
-    if (clean(d.ism).length < 2 || !/^\+998\d{9}$/.test(phone)) return out({ ok: false });
-
-    const row = [
-      new Date(), clean(d.ism), phone, clean(d.yosh), clean(d.format),
-      clean(d.kurs), clean(d.vaqt), clean(d.ota_ona), clean(d.sahifa), "Yangi"
-    ];
-    sheet().appendRow(row);
-    notify(row);
-    return out({ ok: true });
-  } catch (err) {
-    return out({ ok: false });
-  }
-}
-
-function sheet() {
+/* ---------------- JADVALLAR ---------------- */
+const S = {
+  Arizalar: ["id", "sana", "ism", "telefon", "yosh", "format", "kurs", "vaqt", "ota_ona", "sahifa", "holat", "izoh"],
+  Foydalanuvchilar: ["id", "ism", "username", "telefon", "sana", "oxirgi"],
+  Obunalar: ["id", "tg_id", "tur", "kurs_id", "boshlanish", "tugash", "summa", "izoh"],
+  Tolovlar: ["id", "sana", "tg_id", "ism", "tarif", "summa", "chek", "holat", "izoh"],
+  Kurslar: ["id", "nom", "tavsif", "tartib", "faol"],
+  Darslar: ["id", "kurs_id", "tartib", "nom", "youtube", "daqiqa", "vazifa", "bepul"],
+  Progress: ["tg_id", "dars_id", "sana"],
+  Topshiriqlar: ["id", "sana", "tg_id", "ism", "dars_id", "javob", "holat", "baho", "izoh"],
+  Efirlar: ["id", "nom", "sana", "havola", "youtube", "tavsif"],
+  Sessiyalar: ["token", "tg_id", "sana", "qurilma"]
+};
+function sh(n) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sh = ss.getSheetByName(SHEET_NAME);
-  if (!sh) {
-    sh = ss.insertSheet(SHEET_NAME);
-    sh.appendRow(COLUMNS);
-    sh.setFrozenRows(1);
-    sh.getRange(1, 1, 1, COLUMNS.length).setFontWeight("bold");
-  }
-  return sh;
+  let s = ss.getSheetByName(n);
+  if (!s) { s = ss.insertSheet(n); s.appendRow(S[n]); s.setFrozenRows(1); s.getRange(1, 1, 1, S[n].length).setFontWeight("bold"); }
+  return s;
+}
+function rows(n) {
+  const v = sh(n).getDataRange().getValues(), h = v.shift();
+  return v.map((r, i) => { const o = { _r: i + 2 }; h.forEach((k, j) => o[k] = r[j]); return o; });
+}
+function add(n, o) { sh(n).appendRow(S[n].map(k => o[k] === undefined ? "" : o[k])); return o; }
+function upd(n, key, val, patch) {
+  const s = sh(n), h = S[n], all = rows(n), r = all.find(x => String(x[key]) === String(val));
+  if (!r) return null;
+  Object.keys(patch).forEach(k => { const c = h.indexOf(k); if (c >= 0) s.getRange(r._r, c + 1).setValue(patch[k]); });
+  return Object.assign(r, patch);
+}
+function del(n, key, val) { const r = rows(n).find(x => String(x[key]) === String(val)); if (r) sh(n).deleteRow(r._r); return !!r; }
+const uid = p => (p || "") + Utilities.getUuid().slice(0, 8);
+const clean = (v, n) => String(v == null ? "" : v).replace(/[<>]/g, "").slice(0, n || 300);
+const clip = o => { const c = Object.assign({}, o); delete c._r; return c; };
+
+/* ---------------- TELEGRAM ---------------- */
+function tg(method, payload) {
+  const t = prop("BOT_TOKEN"); if (!t) return null;
+  const r = UrlFetchApp.fetch("https://api.telegram.org/bot" + t + "/" + method, { method: "post", contentType: "application/json", muteHttpExceptions: true, payload: JSON.stringify(payload) });
+  try { return JSON.parse(r.getContentText()); } catch (e) { return null; }
+}
+const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const send = (id, text, extra) => tg("sendMessage", Object.assign({ chat_id: id, text: text, parse_mode: "HTML", disable_web_page_preview: true }, extra || {}));
+const toAdmins = (text, extra) => ADMINS().forEach(a => send(a, text, extra));
+function botName() {
+  const c = CacheService.getScriptCache(); let n = c.get("botname");
+  if (!n) { const r = tg("getMe", {}); n = r && r.ok ? r.result.username : ""; if (n) c.put("botname", n, 21600); }
+  return n;
 }
 
-function notify(r) {
-  const p = PropertiesService.getScriptProperties();
-  const token = p.getProperty("BOT_TOKEN");
-  const ids = (p.getProperty("ADMIN_IDS") || "").split(",").map(s => s.trim()).filter(String);
-  if (!token || !ids.length) return;
+/* ---------------- KIRISH NUQTALARI ---------------- */
+function doGet() { return out({ ok: true, bot: botName() }); }
+function doPost(e) {
+  let d = {};
+  try { d = JSON.parse(e.postData.contents || "{}"); } catch (x) { return out({ ok: false }); }
+  if (d.update_id !== undefined) {
+    const c = CacheService.getScriptCache(), k = "u" + d.update_id;
+    if (!c.get(k)) { c.put(k, "1", 21600); try { bot(d); } catch (x) { console.error(x); } }
+    return out({ ok: true });
+  }
+  try { return out(api(d)); } catch (x) { console.error(x); return out({ ok: false, err: "Server xatosi" }); }
+}
+const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 
-  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const lines = [
-    "🆕 <b>Yangi ariza</b>",
-    "",
-    "👤 " + esc(r[1]) + " (" + esc(r[3]) + " yosh)",
-    "📞 " + esc(r[2]),
-    "🎓 " + esc(r[5]),
-    "📍 " + (r[4] === "onlayn" ? "Onlayn" : "Oflayn · Marg'ilon") + (r[6] ? " · " + esc(r[6]) : ""),
-    r[7] ? "👨‍👩‍👦 Ota-ona: " + esc(r[7]) : ""
-  ].filter(Boolean).join("\n");
+/* ---------------- SESSIYA ---------------- */
+function me(token) {
+  if (!token || String(token).length < 20) return null;
+  const c = CacheService.getScriptCache(); let id = c.get("s" + token);
+  if (!id) { const s = rows("Sessiyalar").find(x => x.token === token); if (!s) return null; id = String(s.tg_id); c.put("s" + token, id, 21600); }
+  const u = rows("Foydalanuvchilar").find(x => String(x.id) === id);
+  return u ? Object.assign(clip(u), { admin: isAdmin(id) }) : null;
+}
+function access(id) {
+  if (isAdmin(id)) return { klub: true, tugash: "", kurslar: ["*"] };
+  const now = NOW(), ob = rows("Obunalar").filter(o => String(o.tg_id) === String(id));
+  const kl = ob.filter(o => o.tur === "klub" && new Date(o.tugash) >= now).sort((a, b) => new Date(b.tugash) - new Date(a.tugash))[0];
+  return { klub: !!kl, tugash: kl ? fmtD(kl.tugash) : "", kurslar: kl ? ["*"] : ob.filter(o => o.tur === "kurs").map(o => o.kurs_id) };
+}
+const canSee = (acc, kurs) => acc.kurslar.indexOf("*") >= 0 || acc.kurslar.indexOf(kurs) >= 0;
+function grant(tg_id, tarifId, izoh) {
+  const t = TARIFLAR.find(x => x.id === tarifId); if (!t) return null;
+  if (t.kurs) return add("Obunalar", { id: uid("o"), tg_id: tg_id, tur: "kurs", kurs_id: t.kurs, boshlanish: NOW(), tugash: "", summa: t.summa, izoh: izoh || t.nom });
+  const cur = rows("Obunalar").filter(o => String(o.tg_id) === String(tg_id) && o.tur === "klub" && new Date(o.tugash) > NOW()).map(o => new Date(o.tugash)).sort((a, b) => b - a)[0];
+  const from = cur || NOW(), to = new Date(from); to.setMonth(to.getMonth() + t.oy);
+  return add("Obunalar", { id: uid("o"), tg_id: tg_id, tur: "klub", kurs_id: "", boshlanish: from, tugash: to, summa: t.summa, izoh: izoh || t.nom });
+}
 
-  ids.forEach(id => {
-    UrlFetchApp.fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
-      method: "post",
-      contentType: "application/json",
-      muteHttpExceptions: true,
-      payload: JSON.stringify({ chat_id: id, text: lines, parse_mode: "HTML" })
-    });
+/* ---------------- API ---------------- */
+function api(d) {
+  const a = d.action;
+
+  if (a === "info") return { ok: true, bot: botName(), tariflar: TARIFLAR };
+
+  if (a === "ariza") {
+    const phone = clean(d.telefon).replace(/[^\d+]/g, "");
+    if (clean(d.ism).length < 2 || !/^\+998\d{9}$/.test(phone)) return { ok: false };
+    const c = CacheService.getScriptCache(); if (c.get("ar" + phone)) return { ok: true };
+    c.put("ar" + phone, "1", 120);
+    const r = add("Arizalar", { id: uid("a"), sana: NOW(), ism: clean(d.ism, 80), telefon: phone, yosh: clean(d.yosh, 3), format: clean(d.format, 10), kurs: clean(d.kurs, 120), vaqt: clean(d.vaqt, 20), ota_ona: clean(d.ota_ona, 20), sahifa: clean(d.sahifa, 60), holat: "Yangi", izoh: "" });
+    toAdmins(["🆕 <b>Yangi ariza</b>", "", "👤 " + esc(r.ism) + " (" + esc(r.yosh) + " yosh)", "📞 " + esc(r.telefon), "🎓 " + esc(r.kurs), "📍 " + (r.format === "onlayn" ? "Onlayn" : "Oflayn · Marg'ilon") + (r.vaqt ? " · " + esc(r.vaqt) : ""), r.ota_ona ? "👨‍👩‍👦 Ota-ona: " + esc(r.ota_ona) : ""].filter(String).join("\n"));
+    return { ok: true };
+  }
+
+  if (a === "loginStart") {
+    const code = Utilities.getUuid().replace(/-/g, "").slice(0, 16);
+    CacheService.getScriptCache().put("L" + code, JSON.stringify({ st: "wait", ua: clean(d.ua, 80) }), 600);
+    return { ok: true, code: code, link: "https://t.me/" + botName() + "?start=login_" + code };
+  }
+  if (a === "loginCheck") {
+    const c = CacheService.getScriptCache(), raw = c.get("L" + clean(d.code, 20));
+    if (!raw) return { ok: false, st: "expired" };
+    const L = JSON.parse(raw);
+    if (L.st !== "ok") return { ok: true, st: L.st };
+    c.remove("L" + d.code);
+    const token = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
+    add("Sessiyalar", { token: token, tg_id: L.id, sana: NOW(), qurilma: L.ua });
+    return { ok: true, st: "ok", token: token };
+  }
+
+  const u = me(d.token);
+  if (!u) return { ok: false, auth: false };
+
+  if (a === "logout") { del("Sessiyalar", "token", d.token); CacheService.getScriptCache().remove("s" + d.token); return { ok: true }; }
+
+  if (a === "me") {
+    const acc = access(u.id);
+    const kurslar = rows("Kurslar").filter(k => k.faol !== false && k.faol !== "FALSE").sort((x, y) => x.tartib - y.tartib);
+    const darslar = rows("Darslar").sort((x, y) => x.tartib - y.tartib);
+    const prog = rows("Progress").filter(p => String(p.tg_id) === String(u.id)).map(p => p.dars_id);
+    const tops = rows("Topshiriqlar").filter(t => String(t.tg_id) === String(u.id)).map(clip);
+    const ef = rows("Efirlar").map(clip).sort((x, y) => new Date(y.sana) - new Date(x.sana));
+    return {
+      ok: true, user: u, access: acc, tariflar: TARIFLAR, bot: botName(), karta: prop("KARTA"),
+      kurslar: kurslar.map(k => ({
+        id: k.id, nom: k.nom, tavsif: k.tavsif, ochiq: canSee(acc, k.id),
+        darslar: darslar.filter(x => x.kurs_id === k.id).map(x => {
+          const ok = canSee(acc, k.id) || x.bepul === true || x.bepul === "TRUE";
+          return { id: x.id, nom: x.nom, daqiqa: x.daqiqa, bepul: x.bepul === true || x.bepul === "TRUE", ochiq: ok, youtube: ok ? x.youtube : "", vazifa: ok ? x.vazifa : "", tugadi: prog.indexOf(x.id) >= 0 };
+        })
+      })),
+      topshiriqlar: tops,
+      efirlar: ef.map(e => Object.assign(e, { sana: e.sana ? new Date(e.sana).toISOString() : "", youtube: acc.klub ? e.youtube : "", havola: acc.klub ? e.havola : "" }))
+    };
+  }
+  if (a === "done") {
+    const ex = rows("Progress").find(p => String(p.tg_id) === String(u.id) && p.dars_id === d.dars);
+    if (!ex) add("Progress", { tg_id: u.id, dars_id: clean(d.dars, 20), sana: NOW() });
+    return { ok: true };
+  }
+  if (a === "submit") {
+    const ds = rows("Darslar").find(x => x.id === d.dars); if (!ds) return { ok: false };
+    const javob = clean(d.javob, 2000); if (javob.length < 2) return { ok: false, err: "Javob bo'sh" };
+    const t = add("Topshiriqlar", { id: uid("t"), sana: NOW(), tg_id: u.id, ism: u.ism, dars_id: ds.id, javob: javob, holat: "Tekshirilmoqda", baho: "", izoh: "" });
+    toAdmins("📝 <b>Yangi vazifa</b>\n👤 " + esc(u.ism) + "\n📚 " + esc(ds.nom) + "\n\n" + esc(javob.slice(0, 500)));
+    return { ok: true, t: clip(t) };
+  }
+  if (a === "profile") { upd("Foydalanuvchilar", "id", u.id, { ism: clean(d.ism, 80) || u.ism }); return { ok: true }; }
+
+  /* ----- ADMIN ----- */
+  if (!u.admin) return { ok: false, err: "Ruxsat yo'q" };
+
+  if (a === "adm") {
+    const R = n => rows(n).map(clip);
+    return { ok: true, arizalar: R("Arizalar"), users: R("Foydalanuvchilar"), obunalar: R("Obunalar"), tolovlar: R("Tolovlar"), kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), tariflar: TARIFLAR };
+  }
+  if (a === "arizaSet") { upd("Arizalar", "id", d.id, { holat: clean(d.holat, 30), izoh: clean(d.izoh, 300) }); return { ok: true }; }
+  if (a === "grant") {
+    const o = grant(String(d.tg_id), d.tarif, "Admin: " + u.ism); if (!o) return { ok: false };
+    send(d.tg_id, "✅ <b>Kirish ochildi</b>\n" + esc(TARIFLAR.find(x => x.id === d.tarif).nom) + (o.tugash ? "\nAmal qiladi: " + fmtD(o.tugash) + " gacha" : "") + "\n\nKabinet: " + prop("SAYT") + "/kabinet/");
+    return { ok: true };
+  }
+  if (a === "revoke") { del("Obunalar", "id", d.id); return { ok: true }; }
+  if (a === "payDecide") return { ok: payDecide(d.id, d.ok, u.ism) };
+  if (a === "chek") {
+    const p = rows("Tolovlar").find(x => x.id === d.id); if (!p || !p.chek) return { ok: false };
+    const f = tg("getFile", { file_id: p.chek }); if (!f || !f.ok) return { ok: false };
+    const b = UrlFetchApp.fetch("https://api.telegram.org/file/bot" + prop("BOT_TOKEN") + "/" + f.result.file_path).getBlob();
+    return { ok: true, img: "data:" + b.getContentType() + ";base64," + Utilities.base64Encode(b.getBytes()) };
+  }
+  if (a === "save") {
+    const n = d.sheet; if (["Kurslar", "Darslar", "Efirlar"].indexOf(n) < 0) return { ok: false };
+    const o = {}; S[n].forEach(k => { if (d.row[k] !== undefined) o[k] = k === "vazifa" || k === "tavsif" ? clean(d.row[k], 2000) : clean(d.row[k]); });
+    if (o.youtube) o.youtube = ytId(o.youtube);
+    if (o.id && rows(n).some(r => String(r.id) === String(o.id))) upd(n, "id", o.id, o); else { o.id = o.id || uid(n[0].toLowerCase()); add(n, o); }
+    return { ok: true, id: o.id };
+  }
+  if (a === "remove") { if (["Kurslar", "Darslar", "Efirlar", "Arizalar"].indexOf(d.sheet) < 0) return { ok: false }; return { ok: del(d.sheet, "id", d.id) }; }
+  if (a === "grade") {
+    const t = upd("Topshiriqlar", "id", d.id, { holat: "Baholandi", baho: clean(d.baho, 5), izoh: clean(d.izoh, 1000) });
+    if (t) { const ds = rows("Darslar").find(x => x.id === t.dars_id); send(t.tg_id, "📝 <b>Vazifangiz tekshirildi</b>\n📚 " + esc(ds ? ds.nom : "") + "\n⭐ Baho: " + esc(t.baho) + "/10" + (t.izoh ? "\n💬 " + esc(t.izoh) : "")); }
+    return { ok: !!t };
+  }
+  if (a === "broadcast") {
+    const txt = clean(d.text, 3500); if (txt.length < 3) return { ok: false };
+    const acc = {}; rows("Obunalar").forEach(o => { if (o.tur === "kurs" || new Date(o.tugash) >= NOW()) acc[o.tg_id] = 1; });
+    const list = rows("Foydalanuvchilar").filter(x => d.to === "all" || acc[x.id]);
+    let n = 0; list.forEach(x => { const r = send(x.id, esc(txt)); if (r && r.ok) n++; Utilities.sleep(40); });
+    return { ok: true, n: n };
+  }
+  return { ok: false, err: "Noma'lum amal" };
+}
+function ytId(v) { const m = String(v).match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/); return m ? m[1] : String(v).trim().slice(0, 11); }
+
+function payDecide(id, ok, by) {
+  const p = rows("Tolovlar").find(x => x.id === id); if (!p || p.holat !== "Kutilmoqda") return false;
+  if (ok) {
+    const o = grant(String(p.tg_id), p.tarif, "To'lov " + p.id);
+    upd("Tolovlar", "id", id, { holat: "Tasdiqlandi", izoh: "by " + by });
+    send(p.tg_id, "✅ <b>To'lov tasdiqlandi!</b>\n" + esc((TARIFLAR.find(x => x.id === p.tarif) || {}).nom) + (o && o.tugash ? "\nAmal qiladi: " + fmtD(o.tugash) + " gacha" : "") + "\n\nKabinetga kiring: " + prop("SAYT") + "/kabinet/", { reply_markup: { inline_keyboard: [[{ text: "🎓 Kabinetni ochish", url: prop("SAYT") + "/kabinet/" }]] } });
+  } else {
+    upd("Tolovlar", "id", id, { holat: "Rad etildi", izoh: "by " + by });
+    send(p.tg_id, "❌ To'lov tasdiqlanmadi. Chekni tekshirib, qaytadan yuboring yoki adminga yozing: @mot_075");
+  }
+  return true;
+}
+
+/* ---------------- BOT ---------------- */
+function upsertUser(f, phone) {
+  const id = String(f.id), ism = [f.first_name, f.last_name].filter(Boolean).join(" ");
+  const ex = rows("Foydalanuvchilar").find(x => String(x.id) === id);
+  if (ex) { upd("Foydalanuvchilar", "id", id, Object.assign({ ism: ex.ism || ism, username: f.username || "", oxirgi: NOW() }, phone ? { telefon: phone } : {})); return ex; }
+  return add("Foydalanuvchilar", { id: id, ism: ism, username: f.username || "", telefon: phone || "", sana: NOW(), oxirgi: NOW() });
+}
+const MENU = { keyboard: [[{ text: "🎓 Kabinet" }, { text: "💳 To'lov qilish" }], [{ text: "📋 Obunam" }, { text: "💬 Savol berish" }]], resize_keyboard: true };
+
+function bot(up) {
+  const C = CacheService.getScriptCache();
+  if (up.callback_query) {
+    const q = up.callback_query, f = q.from, data = q.data || "";
+    tg("answerCallbackQuery", { callback_query_id: q.id });
+    if (data.indexOf("ok:") === 0 || data.indexOf("no:") === 0) {
+      const code = data.slice(3), raw = C.get("L" + code);
+      if (!raw) return tg("editMessageText", { chat_id: f.id, message_id: q.message.message_id, text: "⌛ Havola eskirgan. Saytda qaytadan \"Telegram orqali kirish\" ni bosing." });
+      if (data[0] === "n") { C.put("L" + code, JSON.stringify({ st: "no" }), 600); return tg("editMessageText", { chat_id: f.id, message_id: q.message.message_id, text: "❌ Bekor qilindi. Agar bu siz bo'lmasangiz — hech narsa qilish shart emas." }); }
+      const L = JSON.parse(raw); upsertUser(f);
+      C.put("L" + code, JSON.stringify({ st: "ok", id: String(f.id), ua: L.ua }), 600);
+      tg("editMessageText", { chat_id: f.id, message_id: q.message.message_id, text: "✅ Tasdiqlandi! Saytga qayting — kabinetingiz ochiladi." });
+      const u = rows("Foydalanuvchilar").find(x => String(x.id) === String(f.id));
+      if (u && !u.telefon) send(f.id, "📱 Telefon raqamingizni ulang — to'lov va eslatmalar uchun kerak.", { reply_markup: { keyboard: [[{ text: "📱 Raqamni yuborish", request_contact: true }]], resize_keyboard: true, one_time_keyboard: true } });
+      return;
+    }
+    if (data.indexOf("tar:") === 0) {
+      const t = TARIFLAR.find(x => x.id === data.slice(4)); if (!t) return;
+      C.put("pay" + f.id, t.id, 3600);
+      return send(f.id, "💳 <b>" + esc(t.nom) + "</b>\nSumma: <b>" + som(t.summa) + "</b>\n\nKarta: <code>" + esc(prop("KARTA") || "admin yuboradi") + "</code>\n\nTo'lov qilib, <b>chek rasmini shu yerga yuboring</b>. Admin tekshirgach, kirish avtomatik ochiladi.");
+    }
+    if ((data.indexOf("pa:") === 0 || data.indexOf("pr:") === 0) && isAdmin(f.id)) {
+      const okk = payDecide(data.slice(3), data[1] === "a", f.first_name);
+      return tg("editMessageCaption", { chat_id: q.message.chat.id, message_id: q.message.message_id, caption: (q.message.caption || "") + "\n\n" + (okk ? (data[1] === "a" ? "✅ Tasdiqlandi" : "❌ Rad etildi") + " — " + f.first_name : "⚠️ Allaqachon ko'rib chiqilgan") });
+    }
+    return;
+  }
+
+  const m = up.message; if (!m || !m.from || m.chat.type !== "private") return;
+  const f = m.from, txt = (m.text || "").trim();
+
+  if (m.contact && m.contact.user_id === f.id) {
+    upsertUser(f, "+" + String(m.contact.phone_number).replace(/\D/g, ""));
+    return send(f.id, "✅ Raqam saqlandi.", { reply_markup: MENU });
+  }
+
+  if (txt.indexOf("/start login_") === 0) {
+    const code = txt.slice(13).trim(), raw = C.get("L" + code);
+    if (!raw) return send(f.id, "⌛ Havola eskirgan. Saytda qaytadan bosing.");
+    const L = JSON.parse(raw);
+    return send(f.id, "🔐 <b>Saytga kirishni tasdiqlang</b>\n\nHozir <b>xusniddintech.uz</b> saytida \"Telegram orqali kirish\" bosildi.\nQurilma: " + esc(L.ua || "noma'lum") + "\nVaqt: " + fmtD(NOW()) + "\n\n✅ Bu siz bo'lsangiz — <b>«Ha, bu men»</b>.\n⚠️ Siz bo'lmasangiz — <b>«Bekor qilish»</b>. Bu havolani hech kimga bermang.", { reply_markup: { inline_keyboard: [[{ text: "✅ Ha, bu men", callback_data: "ok:" + code }], [{ text: "❌ Bekor qilish", callback_data: "no:" + code }]] } });
+  }
+
+  if (m.photo || (m.document && /image|pdf/.test(m.document.mime_type || ""))) {
+    const tarif = C.get("pay" + f.id);
+    if (!tarif) return send(f.id, "Avval tarifni tanlang: «💳 To'lov qilish».", { reply_markup: MENU });
+    const fid = m.photo ? m.photo[m.photo.length - 1].file_id : m.document.file_id;
+    const u = upsertUser(f), t = TARIFLAR.find(x => x.id === tarif);
+    const p = add("Tolovlar", { id: uid("p"), sana: NOW(), tg_id: f.id, ism: u.ism || f.first_name, tarif: tarif, summa: t.summa, chek: fid, holat: "Kutilmoqda", izoh: "" });
+    C.remove("pay" + f.id);
+    const cap = "💰 <b>Yangi to'lov</b>\n👤 " + esc(p.ism) + (f.username ? " @" + esc(f.username) : "") + "\n📦 " + esc(t.nom) + "\n💵 " + som(t.summa);
+    ADMINS().forEach(a => tg(m.photo ? "sendPhoto" : "sendDocument", Object.assign({ chat_id: a, caption: cap, parse_mode: "HTML", reply_markup: { inline_keyboard: [[{ text: "✅ Tasdiqlash", callback_data: "pa:" + p.id }, { text: "❌ Rad etish", callback_data: "pr:" + p.id }]] } }, m.photo ? { photo: fid } : { document: fid })));
+    return send(f.id, "🧾 Chek qabul qilindi. Admin tekshirgach (odatda 1 soat ichida) xabar keladi.", { reply_markup: MENU });
+  }
+
+  if (txt === "💳 To'lov qilish" || txt === "/tolov" || txt === "/start tolov") {
+    return send(f.id, "Qaysi tarifni tanlaysiz?", { reply_markup: { inline_keyboard: TARIFLAR.map(t => [{ text: t.nom + " — " + som(t.summa), callback_data: "tar:" + t.id }]) } });
+  }
+  if (txt === "🎓 Kabinet" || txt === "/kabinet") {
+    return send(f.id, "Kabinetga kirish uchun saytda «Telegram orqali kirish» ni bosing:", { reply_markup: { inline_keyboard: [[{ text: "🎓 Kabinetni ochish", url: (prop("SAYT") || "https://xusniddintech.uz") + "/kabinet/" }]] } });
+  }
+  if (txt === "📋 Obunam" || txt === "/obuna") {
+    const acc = access(f.id);
+    const kurs = acc.kurslar.filter(k => k !== "*");
+    return send(f.id, acc.klub ? "✅ AI Klub faol: <b>" + acc.tugash + "</b> gacha" : kurs.length ? "✅ Ochiq kurslar: " + esc(kurs.join(", ")) : "Hozircha faol obuna yo'q. «💳 To'lov qilish» orqali ulaning.", { reply_markup: MENU });
+  }
+  if (txt === "💬 Savol berish") return send(f.id, "Savolingizni shu yerga yozing — adminga yetkazaman. Yoki to'g'ridan-to'g'ri: @mot_075");
+
+  if (txt.indexOf("/start") === 0) {
+    upsertUser(f);
+    return send(f.id, "Assalomu alaykum, <b>" + esc(f.first_name) + "</b>! 👋\n\nBu <b>Xusniddin Tech</b> platformasi boti.\n🎓 Kabinetga kirish\n💳 Kurs va AI Klub uchun to'lov\n🔔 Dars va efir eslatmalari", { reply_markup: MENU });
+  }
+
+  if (txt && !isAdmin(f.id)) {
+    upsertUser(f);
+    toAdmins("💬 <b>Savol</b> — " + esc([f.first_name, f.last_name].filter(Boolean).join(" ")) + (f.username ? " @" + esc(f.username) : "") + " (<code>" + f.id + "</code>)\n\n" + esc(txt.slice(0, 1500)) + "\n\n<i>Javob berish: shu xabarga reply qiling.</i>");
+    return send(f.id, "✅ Savolingiz yuborildi, tez orada javob beramiz.");
+  }
+  if (txt && isAdmin(f.id) && m.reply_to_message && m.reply_to_message.text) {
+    const mm = m.reply_to_message.text.match(/\((\d{5,})\)/);
+    if (mm) { send(mm[1], "💬 <b>Javob:</b>\n" + esc(txt)); return send(f.id, "✅ Yuborildi"); }
+  }
+}
+
+/* ---------------- O'RNATISH ---------------- */
+function setup() {
+  Object.keys(S).forEach(sh);
+  if (rows("Kurslar").length) return;
+  const K = [
+    ["on-vibe", "Vibe coding", "Kod yozmasdan, AI bilan sayt, Telegram bot va ilovalar qurasiz.", 1, ["Vibe coding nima?", "Birinchi sayt", "Dizayn", "Internetga chiqarish", "Telegram bot", "Ma'lumotlar: Google Sheets", "Mini App va formalar", "Yakuniy loyiha"]],
+    ["on-prompt", "Prompt injiniring", "AI'ga to'g'ri vazifa berish: matn, hujjat, rasm va ish jarayonlari.", 2, ["AI nima?", "Yaxshi prompt tuzilishi", "Matn yozish", "Hujjat va jadval", "Rasm va dizayn", "Ovoz va video", "Ishni avtomatlashtirish", "Yakuniy loyiha"]],
+    ["on-ks", "Kompyuter savodxonligi", "Kompyuterdan noldan ishonchli foydalanishgacha.", 3, ["Kompyuter asoslari", "Tez yozish", "Word", "Excel", "PowerPoint", "Internet va pochta", "Xavfsizlik", "AI bilan birinchi qadam"]]
+  ];
+  K.forEach(([id, nom, tav, t, ds]) => {
+    add("Kurslar", { id: id, nom: nom, tavsif: tav, tartib: t, faol: true });
+    ds.forEach((n, i) => add("Darslar", { id: id + "-" + (i + 1), kurs_id: id, tartib: i + 1, nom: n, youtube: "", daqiqa: "", vazifa: "Darsda ko'rsatilganini o'zingiz bajaring va natija havolasini yuboring.", bepul: i === 0 }));
   });
 }
-
-function out(o) {
-  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+function setWebhook() {
+  const r = tg("setWebhook", { url: prop("WEBAPP_URL"), allowed_updates: ["message", "callback_query"], drop_pending_updates: true });
+  tg("setMyCommands", { commands: [{ command: "start", description: "Boshlash" }, { command: "kabinet", description: "Kabinet" }, { command: "tolov", description: "To'lov qilish" }, { command: "obuna", description: "Obunam" }] });
+  console.log(JSON.stringify(r));
 }
-
-/** Sinov: Apps Script muharririda shu funksiyani ishga tushiring — jadvalga qator va botga xabar kelishi kerak. */
-function test() {
-  doPost({ postData: { contents: JSON.stringify({ ism: "Sinov Sinovov", telefon: "+998901234567", yosh: 20, format: "onlayn", kurs: "Klub", sahifa: "/test" }) } });
+/* Har kuni ertalab: obunasi 3 kundan keyin tugaydiganlarga eslatma. Triggers → Add trigger → remind → Time-driven → Day timer → 9am */
+function remind() {
+  const now = NOW(), in3 = new Date(now.getTime() + 3 * 864e5);
+  rows("Obunalar").filter(o => o.tur === "klub").forEach(o => {
+    const t = new Date(o.tugash);
+    if (t > now && t <= in3) send(o.tg_id, "⏰ AI Klub obunangiz <b>" + fmtD(t) + "</b> da tugaydi. Uzaytirish: «💳 To'lov qilish».", { reply_markup: MENU });
+  });
 }

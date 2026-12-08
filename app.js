@@ -1,8 +1,7 @@
 /* Xusniddin Tech — umumiy skript */
 const CONFIG = {
-  // Google Apps Script "Web app" manzili (apps-script/Code.gs ni joylagandan keyin shu yerga qo'ying)
-  APPS_SCRIPT_URL: "",
-  BOT: "Xusniddintech_bot"
+  APPS_SCRIPT_URL: (window.XT_CONFIG || {}).API || "",
+  BOT: (window.XT_CONFIG || {}).BOT || "Xusniddintech_bot"
 };
 
 const COURSES = {
@@ -189,7 +188,7 @@ const SLOTS = ["08:00–10:00", "10:00–12:00", "13:00–15:00", "15:00–17:00
       let sent = false;
       if (CONFIG.APPS_SCRIPT_URL) {
         try {
-          await fetch(CONFIG.APPS_SCRIPT_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(data) });
+          await fetch(CONFIG.APPS_SCRIPT_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(Object.assign({ action: "ariza" }, data)) });
           sent = true;
         } catch (x) {}
       }

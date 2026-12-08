@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin — Xusniddin Tech</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a0a0b">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,700&family=JetBrains+Mono:wght@600;700&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../panel.css">
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tools input,.tools select{width:auto;min-width:200px;flex:1 1 200px}
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--card);border:1px solid var(--line);flex-wrap:wrap}
+.seg button{min-height:34px;padding:0 12px;border:0;border-radius:9px;background:none;color:var(--mut);font:600 13px var(--body);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:#111}
+.kcard{display:grid;gap:10px}
+.dl{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.dl .n{font:700 13px var(--mono);color:var(--mut)}
+.form2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.form2 .w{grid-column:1/-1}
+@media(max-width:600px){.form2{grid-template-columns:1fr}}
+.pay{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+.chek{max-width:100%;border-radius:12px;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div id="root"><div class="login"><div class="spin"></div></div></div>
+<script src="../config.js"></script>
+<script>if (/[?&]demo\b/.test(location.search)) document.write('<script src="../demo.js"><\/script>');</script>
+<script src="../panel.js"></script>
+<script>
+{
+  const { call, esc, som, date, day, $, toast } = XT;
+  const root = document.getElementById("root");
+  let A = null, ME = null;
+  const NAV = [["dash", "Umumiy", IC.sun], ["arizalar", "Arizalar", IC.inbox], ["tolovlar", "To'lovlar", IC.card], ["users", "O'quvchilar", IC.users], ["vazifalar", "Vazifalar", IC.task], ["kurslar", "Kurslar va darslar", IC.book], ["efirlar", "Efirlar", IC.live], ["xabar", "Xabar yuborish", IC.send]];
+
+  async function boot() {
+    if (!XT.token && !XT.DEMO) return XT.login(root, "Admin <span class='it'>panel</span>", "Faqat adminlar uchun. Telegram orqali kiring.");
+    try { ME = await call("me"); } catch (e) { return XT.login(root, "Admin <span class='it'>panel</span>", "Tizim hali ulanmagan (config.js → API)."); }
+    if (!ME.ok) return XT.login(root, "Admin <span class='it'>panel</span>", "Qaytadan kiring.");
+    if (!ME.user.admin) { root.innerHTML = `<div class="login"><div class="card box"><h1>Ruxsat yo'q</h1><p class="mut">Bu sahifa faqat adminlar uchun.</p><a class="btn p" href="../kabinet/">Kabinetga o'tish</a></div></div>`; return; }
+    await load(); shell(); route();
+  }
+  async function load() { A = await call("adm"); }
+  const reload = async () => { await load(); shell(); route(); };
+
+  function shell() {
+    const pend = A.tolovlar.filter(p => p.holat === "Kutilmoqda").length, yangi = A.arizalar.filter(a => a.holat === "Yangi").length, tek = A.topshiriqlar.filter(t => t.holat !== "Baholandi").length;
+    const cnt = { arizalar: yangi, tolovlar: pend, vazifalar: tek };
+    root.innerHTML = `<div class="app"><aside class="side" id="side">
+      <a class="logo" href="../"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h4l6 9-6 9H7l6-9z"/></svg>xusniddin<span>tech</span></a>
+      <nav class="nav"><span class="h">Admin</span>${NAV.map(([k, t, i]) => `<button data-v="${k}">${i}${t}${cnt[k] ? `<span class="n">${cnt[k]}</span>` : ""}</button>`).join("")}
+      <span class="h">Boshqa</span><button onclick="location.href='../kabinet/'+location.search">${IC.user}O'quvchi kabineti</button></nav>
+      <div class="who"><div class="av">${esc(ME.user.ism[0])}</div><div style="min-width:0"><b>${esc(ME.user.ism)}</b><small>Admin</small></div></div></aside>
+      <main class="main"><div class="top"><button class="burger" id="bg" aria-label="Menyu">${IC.menu}</button><h1 id="ttl"></h1><div class="r"><button class="btn g sm" id="rf">↻ Yangilash</button></div></div><div class="view" id="v"></div></main></div>`;
+    $("#bg").onclick = () => $("#side").classList.toggle("open");
+    $("#rf").onclick = async () => { $("#rf").disabled = true; await reload(); toast("Yangilandi"); };
+    root.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { location.hash = b.dataset.v; $("#side").classList.remove("open"); });
+  }
+  addEventListener("hashchange", () => A && route());
+  function route() {
+    const v = location.hash.slice(1) || "dash";
+    root.querySelectorAll("[data-v]").forEach(x => x.setAttribute("aria-current", x.dataset.v === v));
+    $("#ttl").textContent = (NAV.find(n => n[0] === v) || NAV[0])[1];
+    const V = $("#v"); ({ dash, arizalar, tolovlar, users, vazifalar, kurslar, efirlar, xabar }[v] || dash)(V);
+  }
+  const uName = id => { const u = A.users.find(x => String(x.id) === String(id)); return u ? u.ism : id; };
+  const tarif = id => (A.tariflar.find(t => t.id === id) || { nom: id }).nom;
+  const active = id => A.obunalar.filter(o => String(o.tg_id) === String(id) && (o.tur === "kurs" || new Date(o.tugash) >= new Date()));
+  function modal(html, onOpen) {
+    const m = document.createElement("div"); m.className = "modal"; m.innerHTML = `<div class="box">${html}</div>`;
+    m.addEventListener("click", e => { if (e.target === m || e.target.closest("[data-x]")) m.remove(); });
+    document.body.append(m); onOpen && onOpen(m); return m;
+  }
+
+  function dash(V) {
+    const now = new Date(), month = A.tolovlar.filter(p => p.holat === "Tasdiqlandi" && new Date(p.sana).getMonth() === now.getMonth() && new Date(p.sana).getFullYear() === now.getFullYear());
+    const klub = new Set(A.obunalar.filter(o => o.tur === "klub" && new Date(o.tugash) >= now).map(o => String(o.tg_id))).size;
+    V.innerHTML = `<div class="grid4">
+      <div class="card pad stat"><span class="mono">ARIZALAR</span><b>${A.arizalar.length}</b><span class="mut">${A.arizalar.filter(a => a.holat === "Yangi").length} ta yangi</span></div>
+      <div class="card pad stat"><span class="mono">FOYDALANUVCHILAR</span><b>${A.users.length}</b><span class="mut">botga kirgan</span></div>
+      <div class="card pad stat"><span class="mono">KLUB A'ZOLARI</span><b>${klub}</b><span class="mut">faol obuna</span></div>
+      <div class="card pad stat"><span class="mono">SHU OY TUSHUM</span><b style="font-size:26px">${som(month.reduce((s, p) => s + Number(p.summa || 0), 0))}</b><span class="mut">${month.length} ta to'lov</span></div></div>
+      <div class="grid2"><div class="card pad"><div class="row"><b>Kutilayotgan to'lovlar</b><a class="sp btn g sm" href="#tolovlar">Hammasi</a></div>${list(A.tolovlar.filter(p => p.holat === "Kutilmoqda").slice(-5).reverse(), p => `<b>${esc(p.ism)}</b> · ${esc(tarif(p.tarif))}<br><span class="mut">${som(p.summa)} · ${esc(date(p.sana))}</span>`)}</div>
+      <div class="card pad"><div class="row"><b>Yangi arizalar</b><a class="sp btn g sm" href="#arizalar">Hammasi</a></div>${list(A.arizalar.filter(a => a.holat === "Yangi").slice(-5).reverse(), a => `<b>${esc(a.ism)}</b> · ${esc(a.telefon)}<br><span class="mut">${esc(a.kurs)}</span>`)}</div></div>`;
+  }
+  const list = (arr, f) => arr.length ? `<div style="display:grid;gap:10px;margin-top:12px">${arr.map(x => `<div style="padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)">${f(x)}</div>`).join("")}</div>` : `<p class="mut" style="margin-top:12px">Hozircha yo'q</p>`;
+
+  function arizalar(V) {
+    const H = ["Yangi", "Bog'lanildi", "Yozildi", "Rad etdi"];
+    let f = "all", q = "";
+    const draw = () => {
+      const R = A.arizalar.filter(a => (f === "all" || a.holat === f) && (!q || (a.ism + a.telefon + a.kurs).toLowerCase().includes(q))).sort((a, b) => new Date(b.sana) - new Date(a.sana));
+      $("#tb").innerHTML = R.length ? R.map(a => `<tr><td data-l="Ism"><b>${esc(a.ism)}</b><div class="mut" style="font-size:12px">${esc(a.yosh)} yosh${a.ota_ona ? " · ota-ona: " + esc(a.ota_ona) : ""}</div></td><td data-l="Telefon"><a href="tel:${esc(a.telefon)}" style="white-space:nowrap">${esc(a.telefon)}</a></td><td data-l="Kurs">${esc(a.kurs)}<div class="mut" style="font-size:12px">${a.format === "onlayn" ? "Onlayn" : "Oflayn"}${a.vaqt ? " · " + esc(a.vaqt) : ""}</div></td><td data-l="Sana" class="mut">${esc(day(a.sana))}</td><td data-l="Holat"><select data-id="${esc(a.id)}" style="min-height:36px;width:auto">${H.map(h => `<option ${h === a.holat ? "selected" : ""}>${h}</option>`).join("")}</select></td></tr>`).join("") : `<tr><td colspan="5" class="empty">Ariza yo'q</td></tr>`;
+      $("#tb").querySelectorAll("select").forEach(s => s.onchange = async () => { const a = A.arizalar.find(x => x.id === s.dataset.id); a.holat = s.value; await call("arizaSet", { id: a.id, holat: a.holat, izoh: a.izoh || "" }); toast("Saqlandi"); shell(); route(); });
+    };
+    V.innerHTML = `<div class="tools"><div class="seg" id="sg">${["all", ...H].map(h => `<button data-f="${h}" aria-pressed="${h === "all"}">${h === "all" ? "Hammasi" : h}</button>`).join("")}</div><input id="q" placeholder="Ism, telefon yoki kurs bo'yicha qidirish"></div>
+      <div class="card tw"><table class="stack"><thead><tr><th>Ism</th><th>Telefon</th><th>Kurs</th><th>Sana</th><th>Holat</th></tr></thead><tbody id="tb"></tbody></table></div>`;
+    $("#sg").onclick = e => { const b = e.target.closest("button"); if (!b) return; f = b.dataset.f; $("#sg").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); };
+    $("#q").oninput = e => { q = e.target.value.toLowerCase(); draw(); };
+    draw();
+  }
+
+  function tolovlar(V) {
+    const P = A.tolovlar.slice().sort((a, b) => new Date(b.sana) - new Date(a.sana));
+    const pend = P.filter(p => p.holat === "Kutilmoqda"), rest = P.filter(p => p.holat !== "Kutilmoqda");
+    V.innerHTML = `<div class="card pad" style="display:grid;gap:12px"><b>Kutilmoqda (${pend.length})</b>${pend.length ? pend.map(p => `<div class="pay" style="padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)"><div><b>${esc(p.ism)}</b> · ${esc(tarif(p.tarif))}<br><span class="mut">${som(p.summa)} · ${esc(date(p.sana))}</span></div><div class="row"><button class="btn g sm" data-c="${esc(p.id)}">Chek</button><button class="btn ok sm" data-a="${esc(p.id)}">✓ Tasdiqlash</button><button class="btn bad sm" data-r="${esc(p.id)}">Rad</button></div></div>`).join("") : `<p class="mut">Kutilayotgan to'lov yo'q</p>`}</div>
+      <div class="card tw"><table class="stack"><thead><tr><th>O'quvchi</th><th>Tarif</th><th>Summa</th><th>Sana</th><th>Holat</th></tr></thead><tbody>${rest.map(p => `<tr><td data-l="O'quvchi">${esc(p.ism)}</td><td data-l="Tarif">${esc(tarif(p.tarif))}</td><td data-l="Summa" style="white-space:nowrap">${som(p.summa)}</td><td data-l="Sana" class="mut">${esc(day(p.sana))}</td><td data-l="Holat"><span class="chip ${p.holat === "Tasdiqlandi" ? "g" : "r"}">${esc(p.holat)}</span></td></tr>`).join("") || `<tr><td colspan="5" class="empty">Hali to'lov yo'q</td></tr>`}</tbody></table></div>`;
+    V.querySelectorAll("[data-a],[data-r]").forEach(b => b.onclick = async () => { b.disabled = true; const ok = !!b.dataset.a; const r = await call("payDecide", { id: b.dataset.a || b.dataset.r, ok }); toast(r.ok ? (ok ? "Tasdiqlandi, o'quvchiga xabar ketdi" : "Rad etildi") : "Allaqachon ko'rilgan"); reload(); });
+    V.querySelectorAll("[data-c]").forEach(b => b.onclick = async () => { b.disabled = true; const r = await call("chek", { id: b.dataset.c }); b.disabled = false; if (!r.ok) return toast("Chek ochilmadi"); modal(`<div class="row"><b>Chek</b><button class="btn g sm sp" data-x>Yopish</button></div><img class="chek" src="${r.img}" alt="Chek">`); });
+  }
+
+  function users(V) {
+    let q = "";
+    const draw = () => {
+      const U = A.users.filter(u => !q || (u.ism + u.username + u.telefon + u.id).toLowerCase().includes(q)).sort((a, b) => new Date(b.sana) - new Date(a.sana));
+      $("#tb").innerHTML = U.map(u => { const ac = active(u.id); return `<tr><td data-l="Ism"><b>${esc(u.ism)}</b><div class="mut" style="font-size:12px">${u.username ? "@" + esc(u.username) : ""} · ${esc(u.id)}</div></td><td data-l="Telefon" style="white-space:nowrap">${esc(u.telefon || "—")}</td><td data-l="Kirish">${ac.length ? ac.map(o => `<span class="chip g" style="margin:2px">${o.tur === "klub" ? "Klub · " + esc(day(o.tugash)) : esc(o.kurs_id)}</span>`).join("") : '<span class="mut">yo\'q</span>'}</td><td data-l="Qo'shilgan" class="mut">${esc(day(u.sana))}</td><td><button class="btn g sm" data-g="${esc(u.id)}">Kirish berish</button></td></tr>`; }).join("") || `<tr><td colspan="5" class="empty">Hali hech kim botga kirmagan</td></tr>`;
+      $("#tb").querySelectorAll("[data-g]").forEach(b => b.onclick = () => grantModal(b.dataset.g));
+    };
+    V.innerHTML = `<div class="tools"><input id="q" placeholder="Ism, @username, telefon yoki ID"></div><div class="card tw"><table class="stack"><thead><tr><th>O'quvchi</th><th>Telefon</th><th>Kirish</th><th>Qo'shilgan</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>`;
+    $("#q").oninput = e => { q = e.target.value.toLowerCase(); draw(); };
+    draw();
+  }
+  function grantModal(id) {
+    const ob = A.obunalar.filter(o => String(o.tg_id) === String(id));
+    modal(`<div class="row"><b>${esc(uName(id))} — kirish</b><button class="btn g sm sp" data-x>Yopish</button></div>
+      <label>Tarif<select id="gt">${A.tariflar.map(t => `<option value="${t.id}">${esc(t.nom)} — ${som(t.summa)}</option>`).join("")}</select></label>
+      <p class="mut" style="font-size:13px">Naqd yoki markazda to'langanda ishlating. O'quvchiga botdan xabar boradi.</p>
+      <button class="btn p" id="gg">Kirish berish</button>
+      <b style="margin-top:6px">Obunalar tarixi</b>${ob.length ? ob.map(o => `<div class="row" style="padding:8px 10px;border-radius:10px;background:var(--bg)"><span>${o.tur === "klub" ? "Klub" : esc(o.kurs_id)} · ${o.tugash ? esc(day(o.tugash)) + " gacha" : "doimiy"}</span><button class="btn bad sm sp" data-rv="${esc(o.id)}">O'chirish</button></div>`).join("") : '<p class="mut">yo\'q</p>'}`, m => {
+      $("#gg", m).onclick = async () => { $("#gg", m).disabled = true; const r = await call("grant", { tg_id: id, tarif: $("#gt", m).value }); toast(r.ok ? "Kirish berildi ✓" : "Xatolik"); m.remove(); reload(); };
+      m.querySelectorAll("[data-rv]").forEach(b => b.onclick = async () => { if (b.dataset.sure) { await call("revoke", { id: b.dataset.rv }); m.remove(); toast("O'chirildi"); reload(); } else { b.dataset.sure = 1; b.textContent = "Aniqmi?"; } });
+    });
+  }
+
+  function vazifalar(V) {
+    const L = A.darslar, T = A.topshiriqlar.slice().sort((a, b) => (a.holat === "Baholandi") - (b.holat === "Baholandi") || new Date(b.sana) - new Date(a.sana));
+    V.innerHTML = T.length ? T.map(t => { const d = L.find(x => x.id === t.dars_id); return `<div class="card pad" style="display:grid;gap:10px"><div class="row"><b>${esc(t.ism)}</b><span class="mut">· ${esc(d ? d.nom : t.dars_id)}</span><span class="chip ${t.holat === "Baholandi" ? "g" : "o"} sp">${esc(t.holat)}${t.baho ? " · " + esc(t.baho) + "/10" : ""}</span></div><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(t.javob)}</p><div class="row"><input type="number" min="0" max="10" placeholder="Baho /10" value="${esc(t.baho)}" style="width:110px" data-b="${esc(t.id)}"><input placeholder="Izoh (o'quvchiga boradi)" value="${esc(t.izoh)}" style="flex:1 1 220px" data-i="${esc(t.id)}"><button class="btn p sm" data-s="${esc(t.id)}">Baholash</button></div></div>`; }).join("") : `<div class="card empty">Hali vazifa topshirilmagan</div>`;
+    V.querySelectorAll("[data-s]").forEach(b => b.onclick = async () => { const id = b.dataset.s, baho = V.querySelector(`[data-b="${id}"]`).value, izoh = V.querySelector(`[data-i="${id}"]`).value; if (baho === "") return toast("Bahoni yozing"); b.disabled = true; await call("grade", { id, baho, izoh }); toast("Baholandi, o'quvchiga xabar ketdi"); reload(); });
+  }
+
+  function kurslar(V) {
+    const K = A.kurslar.slice().sort((a, b) => a.tartib - b.tartib);
+    V.innerHTML = `<div class="row"><p class="mut">YouTube'da videoni <b style="color:var(--ink)">«Ro'yxatda yo'q» (Unlisted)</b> qilib yuklang va havolasini darsga qo'ying.</p><button class="btn p sm sp" id="nk">+ Kurs</button></div>` + K.map(k => {
+      const D = A.darslar.filter(d => d.kurs_id === k.id).sort((a, b) => a.tartib - b.tartib);
+      return `<div class="card pad kcard"><div class="row"><div><h3>${esc(k.nom)}</h3><span class="mono">${esc(k.id)} · ${D.length} dars</span></div><div class="row sp"><button class="btn g sm" data-ek="${esc(k.id)}">Tahrirlash</button><button class="btn p sm" data-nd="${esc(k.id)}">+ Dars</button></div></div>
+        ${D.map(d => `<div class="dl"><span class="n">${esc(d.tartib)}</span><div><b>${esc(d.nom)}</b> ${d.bepul === true || d.bepul === "TRUE" ? '<span class="chip o">bepul</span>' : ""}<div class="mut" style="font-size:12px">${d.youtube ? "▶ " + esc(d.youtube) : "⚠ video yo'q"}${d.daqiqa ? " · " + esc(d.daqiqa) + " daq" : ""}</div></div><button class="btn g sm" data-ed="${esc(d.id)}">✎</button></div>`).join("")}</div>`;
+    }).join("");
+    $("#nk").onclick = () => editK({});
+    V.querySelectorAll("[data-ek]").forEach(b => b.onclick = () => editK(A.kurslar.find(k => k.id === b.dataset.ek)));
+    V.querySelectorAll("[data-nd]").forEach(b => b.onclick = () => editD({ kurs_id: b.dataset.nd, tartib: A.darslar.filter(d => d.kurs_id === b.dataset.nd).length + 1, bepul: false }));
+    V.querySelectorAll("[data-ed]").forEach(b => b.onclick = () => editD(A.darslar.find(d => d.id === b.dataset.ed)));
+  }
+  function form(sheet, row, fields, title) {
+    modal(`<div class="row"><b>${title}</b><button class="btn g sm sp" data-x>Yopish</button></div><div class="form2">${fields.map(([k, l, t, w]) => t === "check" ? `<label class="${w || ""}" style="flex-direction:row;display:flex;align-items:center;gap:10px"><input type="checkbox" id="f_${k}" style="width:20px;min-height:20px" ${row[k] === true || row[k] === "TRUE" ? "checked" : ""}>${l}</label>` : t === "area" ? `<label class="w">${l}<textarea id="f_${k}">${esc(row[k])}</textarea></label>` : `<label class="${w || ""}">${l}<input id="f_${k}" type="${t || "text"}" value="${esc(t === "datetime-local" && row[k] ? new Date(new Date(row[k]) - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : row[k])}"></label>`).join("")}</div>
+      <div class="row"><button class="btn p" id="fs">Saqlash</button>${row.id ? `<button class="btn bad sp" id="fd">O'chirish</button>` : ""}</div>`, m => {
+      $("#fs", m).onclick = async () => {
+        const o = Object.assign({}, row); fields.forEach(([k, , t]) => { const el = $("#f_" + k, m); o[k] = t === "check" ? el.checked : t === "datetime-local" && el.value ? new Date(el.value).toISOString() : el.value.trim(); });
+        $("#fs", m).disabled = true; const r = await call("save", { sheet, row: o }); toast(r.ok ? "Saqlandi ✓" : "Xatolik"); m.remove(); reload();
+      };
+      const fd = $("#fd", m); if (fd) fd.onclick = async () => { if (!fd.dataset.s) { fd.dataset.s = 1; fd.textContent = "Aniqmi?"; return; } await call("remove", { sheet, id: row.id }); m.remove(); toast("O'chirildi"); reload(); };
+    });
+  }
+  const editK = k => form("Kurslar", k, [["id", "ID (lotincha, masalan on-vibe)", "text", k.id ? "" : ""], ["nom", "Nomi"], ["tartib", "Tartib", "number"], ["faol", "Faol (saytda ko'rinadi)", "check"], ["tavsif", "Tavsif", "area"]], k.id ? "Kursni tahrirlash" : "Yangi kurs");
+  const editD = d => form("Darslar", d, [["nom", "Dars nomi", "text", "w"], ["youtube", "YouTube havola yoki ID", "text", "w"], ["tartib", "Tartib", "number"], ["daqiqa", "Davomiyligi (daqiqa)", "number"], ["bepul", "Bepul dars (hammaga ochiq)", "check", "w"], ["vazifa", "Uy vazifa matni", "area"]], d.id ? "Darsni tahrirlash" : "Yangi dars");
+  const editE = e => form("Efirlar", e, [["nom", "Efir mavzusi", "text", "w"], ["sana", "Sana va vaqt", "datetime-local"], ["havola", "Efir havolasi (Meet/Zoom/Telegram)"], ["youtube", "Yozuv (YouTube havola)", "text", "w"], ["tavsif", "Qisqacha", "area"]], e.id ? "Efirni tahrirlash" : "Yangi efir");
+
+  function efirlar(V) {
+    const E = A.efirlar.slice().sort((a, b) => new Date(b.sana) - new Date(a.sana));
+    V.innerHTML = `<div class="row"><p class="mut">Efir havolasi va yozuvi faqat klub a'zolariga ko'rinadi.</p><button class="btn p sm sp" id="ne">+ Efir</button></div>` + (E.length ? `<div class="card tw"><table class="stack"><thead><tr><th>Mavzu</th><th>Sana</th><th>Yozuv</th><th></th></tr></thead><tbody>${E.map(e => `<tr><td data-l="Mavzu"><b>${esc(e.nom)}</b></td><td data-l="Sana" style="white-space:nowrap">${esc(date(e.sana))}</td><td data-l="Yozuv">${e.youtube ? '<span class="chip g">bor</span>' : '<span class="mut">—</span>'}</td><td><button class="btn g sm" data-e="${esc(e.id)}">✎</button></td></tr>`).join("")}</tbody></table></div>` : `<div class="card empty">Efir qo'shilmagan</div>`);
+    $("#ne").onclick = () => editE({});
+    V.querySelectorAll("[data-e]").forEach(b => b.onclick = () => editE(A.efirlar.find(e => e.id === b.dataset.e)));
+  }
+
+  function xabar(V) {
+    V.innerHTML = `<div class="card pad" style="display:grid;gap:14px;max-width:680px"><b>Botdan xabar yuborish</b>
+      <div class="seg" id="to"><button data-t="students" aria-pressed="true">Faol o'quvchilar</button><button data-t="all" aria-pressed="false">Hamma (${A.users.length})</button></div>
+      <label>Xabar matni<textarea id="tx" placeholder="Masalan: Bugun 20:00 da jonli efir! Havola kabinetda."></textarea></label>
+      <button class="btn p" id="sb" style="width:max-content">Yuborish</button>
+      <p class="mut" style="font-size:13px">Faqat botga /start bosgan odamlarga yetib boradi.</p></div>`;
+    let to = "students";
+    $("#to").onclick = e => { const b = e.target.closest("button"); if (!b) return; to = b.dataset.t; $("#to").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); };
+    $("#sb").onclick = async () => { const t = $("#tx").value.trim(); if (t.length < 3) return toast("Matnni yozing"); if (!$("#sb").dataset.s) { $("#sb").dataset.s = 1; $("#sb").textContent = "Tasdiqlang: yuborish"; return; } $("#sb").disabled = true; const r = await call("broadcast", { text: t, to }); toast(r.ok ? r.n + " kishiga yuborildi" : "Xatolik"); xabar(V); };
+  }
+
+  boot();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kabinet — Xusniddin Tech</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a0a0b">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,700&family=JetBrains+Mono:wght@600;700&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../panel.css">
+<style>
+.hello h2{font-size:clamp(26px,3.4vw,36px)}
+.next{display:grid;grid-template-columns:1.1fr 1fr;overflow:hidden}
+.next .ph{background:radial-gradient(60% 70% at 50% 40%,#ff7a3d,#c22f05);position:relative;min-height:220px;display:grid;place-items:center}
+.next .ph svg{width:64px;height:64px;color:#fff}
+.next .bd{padding:22px;display:grid;gap:12px;align-content:center}
+.steps3 div{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.steps3 div:first-of-type{border-top:0}
+.steps3 i{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:12px;flex:none}
+.steps3 i.on{background:var(--ok);border-color:var(--ok);color:#06200f}
+.course{display:grid;gap:12px;padding:20px;cursor:pointer;text-align:left;font:inherit;color:inherit;transition:border-color .2s}
+.course:hover{border-color:#5a2a14}
+.course h3{font-size:20px}
+.lessons{display:grid;gap:8px}
+.ls{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+.ls:hover{border-color:#5a2a14}
+.ls .n{width:30px;height:30px;border-radius:9px;background:var(--card2);display:grid;place-items:center;font:700 13px var(--mono);flex:none}
+.ls.done .n{background:var(--okb);color:var(--ok)}
+.ls.lock{opacity:.6}
+.ls svg{width:16px;height:16px}
+.player{display:grid;grid-template-columns:1fr 320px;gap:16px;align-items:start}
+.vid{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000;border:1px solid var(--line)}
+.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vid .no{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--mut)}
+.side2{display:grid;gap:8px;max-height:70vh;overflow:auto}
+@media(max-width:1000px){.player{grid-template-columns:1fr}.next{grid-template-columns:1fr}}
+.tar{display:grid;gap:8px;padding:18px}
+.tar b{font:700 italic 26px/1 var(--ser)}
+</style>
+</head>
+<body>
+<div id="root"><div class="login"><div class="spin"></div></div></div>
+<script src="../config.js"></script>
+<script>if (/[?&]demo\b/.test(location.search)) document.write('<script src="../demo.js"><\/script>');</script>
+<script src="../panel.js"></script>
+<script>
+{
+  const { call, esc, som, date, day, $, toast } = XT;
+  const root = document.getElementById("root");
+  let D = null;
+
+  const NAV = [["bugun", "Bugun", IC.sun], ["darslar", "Darslar", IC.book], ["vazifalar", "Vazifalar", IC.task], ["efirlar", "Efirlar", IC.live], ["obuna", "Obuna", IC.card], ["profil", "Profil", IC.user]];
+
+  async function boot() {
+    if (!XT.token && !XT.DEMO) return XT.login(root, "Kabinetga <span class='it'>kirish</span>", "Darslar, vazifalar va efirlar — hammasi shu yerda.");
+    try { D = await call("me"); } catch (e) { return XT.login(root, "Kabinetga <span class='it'>kirish</span>", "Tizim hali ulanmagan yoki internet yo'q."); }
+    if (!D.ok) return XT.login(root, "Kabinetga <span class='it'>kirish</span>", "Qaytadan kiring.");
+    shell(); route();
+  }
+
+  function shell() {
+    const u = D.user;
+    root.innerHTML = `<div class="app">
+      <aside class="side" id="side">
+        <a class="logo" href="../"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h4l6 9-6 9H7l6-9z"/></svg>xusniddin<span>tech</span></a>
+        <nav class="nav"><span class="h">Ta'lim</span>${NAV.slice(0, 4).map(([k, t, i]) => `<button data-v="${k}">${i}${t}</button>`).join("")}
+        <span class="h">Hisob</span>${NAV.slice(4).map(([k, t, i]) => `<button data-v="${k}">${i}${t}</button>`).join("")}
+        ${u.admin ? `<button onclick="location.href='../admin/'+location.search">${IC.users}Admin panel</button>` : ""}</nav>
+        <div class="who"><div class="av">${esc((u.ism || "?")[0])}</div><div style="min-width:0"><b>${esc(u.ism)}</b><small>${D.access.klub ? "AI Klub a'zosi" : "O'quvchi"}</small></div></div>
+      </aside>
+      <main class="main"><div class="top"><button class="burger" id="bg" aria-label="Menyu">${IC.menu}</button><h1 id="ttl"></h1><div class="r">${D.access.klub ? `<span class="chip g">Klub · ${esc(D.access.tugash.split(" ")[0])} gacha</span>` : `<a class="btn p sm" href="#obuna">Klubga qo'shilish</a>`}</div></div><div class="view" id="v"></div></main>
+    </div>`;
+    $("#bg").onclick = () => $("#side").classList.toggle("open");
+    root.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { location.hash = b.dataset.v; $("#side").classList.remove("open"); });
+  }
+  addEventListener("hashchange", () => D && route());
+
+  const allL = () => D.kurslar.flatMap(k => k.darslar.map(d => Object.assign({ kurs: k }, d)));
+  const tops = id => D.topshiriqlar.filter(t => t.dars_id === id);
+
+  function route() {
+    const [v, a, b] = (location.hash.slice(1) || "bugun").split("-");
+    root.querySelectorAll("[data-v]").forEach(x => x.setAttribute("aria-current", x.dataset.v === v));
+    const V = $("#v"), T = $("#ttl");
+    T.textContent = (NAV.find(n => n[0] === v) || ["", "Dars"])[1];
+    scrollTo(0, 0);
+    if (v === "bugun") return bugun(V);
+    if (v === "darslar") return darslar(V);
+    if (v === "dars") return dars(V, location.hash.slice(6));
+    if (v === "vazifalar") return vazifalar(V);
+    if (v === "efirlar") return efirlar(V);
+    if (v === "obuna") return obuna(V);
+    if (v === "profil") return profil(V);
+    bugun(V);
+  }
+
+  function bugun(V) {
+    const L = allL(), open = L.filter(l => l.ochiq), done = open.filter(l => l.tugadi);
+    const nx = open.find(l => !l.tugadi);
+    const ef = D.efirlar.find(e => e.sana && new Date(e.sana) > new Date());
+    const p = open.length ? Math.round(done.length / open.length * 100) : 0;
+    V.innerHTML = `
+      <div class="hello"><h2>Xush kelibsiz, ${esc(D.user.ism.split(" ")[0])}. <span class="it">Davom etamiz.</span></h2><p class="mut" style="margin-top:6px">Bugungi qadamlar shu yerda.</p></div>
+      ${nx ? `<div class="card next"><div class="ph">${IC.live}</div><div class="bd"><span class="mono">${esc(nx.kurs.nom.toUpperCase())}</span><h3 style="font-size:24px">${esc(nx.nom)}</h3><p class="mut">${nx.daqiqa ? esc(nx.daqiqa) + " daqiqa · " : ""}${done.length} / ${open.length} dars tugatildi</p><div class="bar"><i style="width:${p}%"></i></div><a class="btn p" style="width:max-content" href="#dars-${esc(nx.id)}">Darsni boshlash →</a></div></div>`
+        : `<div class="card pad"><h3>Hozircha ochiq dars yo'q</h3><p class="mut" style="margin:8px 0 14px">AI Klubga qo'shiling yoki kurs oling — darslar shu yerda ochiladi.</p><a class="btn p" href="#obuna">Tariflarni ko'rish</a></div>`}
+      <div class="grid3">
+        <div class="card pad stat"><span class="mono">DARSLAR</span><b>${done.length}/${open.length || 0}</b><span class="mut">tugatildi</span></div>
+        <div class="card pad stat"><span class="mono">VAZIFALAR</span><b>${D.topshiriqlar.length}</b><span class="mut">topshirildi</span></div>
+        <div class="card pad stat"><span class="mono">KEYINGI EFIR</span><b style="font-size:24px">${ef ? esc(day(ef.sana)) : "—"}</b><span class="mut">${ef ? esc(ef.nom) : "e'lon qilinadi"}</span></div>
+      </div>
+      <div class="card pad steps3"><b style="display:block;margin-bottom:6px">Boshlash — 3 qadam</b>
+        <div><i class="on">✓</i>Telegram akkaunt ulandi</div>
+        <div><i class="${D.user.telefon ? "on" : ""}">${D.user.telefon ? "✓" : ""}</i>Telefon raqam ulandi ${D.user.telefon ? "" : `<a class="btn g sm sp" href="https://t.me/${esc(D.bot)}">Botda ulash</a>`}</div>
+        <div><i class="${done.length ? "on" : ""}">${done.length ? "✓" : ""}</i>Birinchi darsni tugatish ${done.length ? "" : `<a class="btn g sm sp" href="#darslar">Ochish</a>`}</div>
+      </div>`;
+  }
+
+  function darslar(V) {
+    V.innerHTML = D.kurslar.map(k => {
+      const op = k.darslar.filter(d => d.ochiq), dn = k.darslar.filter(d => d.tugadi);
+      return `<div class="card pad" style="display:grid;gap:14px">
+        <div class="row"><div><h3 style="font-size:22px">${esc(k.nom)}</h3><p class="mut">${esc(k.tavsif)}</p></div><span class="sp chip ${k.ochiq ? "g" : "o"}">${k.ochiq ? "Ochiq" : "Birinchi dars bepul"}</span></div>
+        <div class="bar"><i style="width:${k.darslar.length ? dn.length / k.darslar.length * 100 : 0}%"></i></div>
+        <div class="lessons">${k.darslar.map((d, i) => `<button class="ls ${d.tugadi ? "done" : ""} ${d.ochiq ? "" : "lock"}" data-d="${esc(d.id)}"><span class="n">${d.tugadi ? "✓" : i + 1}</span><span style="flex:1"><b>${esc(d.nom)}</b>${d.bepul ? ' <span class="chip o" style="margin-left:6px">bepul</span>' : ""}</span><span class="mut" style="font-size:13px">${d.daqiqa ? esc(d.daqiqa) + " daq" : ""}</span>${d.ochiq ? "" : IC.lock}</button>`).join("")}</div>
+      </div>`;
+    }).join("") || `<div class="card empty">Kurslar hali qo'shilmagan.</div>`;
+    V.querySelectorAll("[data-d]").forEach(b => b.onclick = () => location.hash = "dars-" + b.dataset.d);
+  }
+
+  function dars(V, id) {
+    const d = allL().find(x => x.id === id);
+    if (!d) return darslar(V);
+    $("#ttl").textContent = d.kurs.nom;
+    const sib = d.kurs.darslar, i = sib.findIndex(x => x.id === id), nx = sib[i + 1];
+    const my = tops(id);
+    V.innerHTML = `<div class="player">
+      <div style="display:grid;gap:14px">
+        <div class="vid">${d.ochiq ? (d.youtube ? `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(d.youtube)}?rel=0&modestbranding=1" title="${esc(d.nom)}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>` : `<div class="no">Video tez orada qo'shiladi</div>`) : `<div class="no"><div>${IC.lock.replace("<svg", '<svg style="width:40px;height:40px"')}<p style="margin:10px 0 14px">Bu dars AI Klub a'zolari yoki kurs egalari uchun</p><a class="btn p" href="#obuna">Ochish</a></div></div>`}</div>
+        <div class="row"><div><span class="mono">${i + 1}-DARS${d.daqiqa ? " · " + esc(d.daqiqa) + " DAQIQA" : ""}</span><h2 style="font-size:26px;margin-top:4px">${esc(d.nom)}</h2></div>
+          ${d.ochiq ? `<button class="btn ${d.tugadi ? "g" : "ok"} sp" id="done" ${d.tugadi ? "disabled" : ""}>${d.tugadi ? "✓ Tugatildi" : "Darsni tugatdim"}</button>` : ""}</div>
+        ${d.ochiq && d.vazifa ? `<div class="card pad" style="display:grid;gap:12px"><b>📝 Uy vazifa</b><p class="mut" style="white-space:pre-wrap">${esc(d.vazifa)}</p>
+          ${my.map(t => `<div class="card pad" style="background:var(--bg)"><div class="row"><span class="chip ${t.holat === "Baholandi" ? "g" : "o"}">${esc(t.holat)}${t.baho ? " · " + esc(t.baho) + "/10" : ""}</span><span class="mut sp" style="font-size:12px">${esc(date(t.sana))}</span></div><p style="margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(t.javob)}</p>${t.izoh ? `<p class="mut" style="margin-top:8px">💬 ${esc(t.izoh)}</p>` : ""}</div>`).join("")}
+          <label>Javobingiz (matn yoki havola)<textarea id="jv" placeholder="https://… yoki qisqacha yozing"></textarea></label><button class="btn p" id="snd" style="width:max-content">Vazifani yuborish</button></div>` : ""}
+        ${nx ? `<a class="btn g" style="width:max-content" href="#dars-${esc(nx.id)}">Keyingi dars: ${esc(nx.nom)} →</a>` : ""}
+      </div>
+      <div class="side2">${sib.map((x, k) => `<button class="ls ${x.tugadi ? "done" : ""} ${x.ochiq ? "" : "lock"}" data-d="${esc(x.id)}" style="${x.id === id ? "border-color:var(--or)" : ""}"><span class="n">${x.tugadi ? "✓" : k + 1}</span><span style="flex:1;font-size:14px"><b>${esc(x.nom)}</b></span>${x.ochiq ? "" : IC.lock}</button>`).join("")}</div>
+    </div>`;
+    V.querySelectorAll("[data-d]").forEach(b => b.onclick = () => location.hash = "dars-" + b.dataset.d);
+    const dn = $("#done");
+    if (dn) dn.onclick = async () => { dn.disabled = true; await call("done", { dars: id }); d.tugadi = true; sib[i].tugadi = true; toast("Barakalla! Dars tugatildi ✓"); dars(V, id); };
+    const sn = $("#snd");
+    if (sn) sn.onclick = async () => {
+      const j = $("#jv").value.trim(); if (j.length < 2) return toast("Javobni yozing");
+      sn.disabled = true; const r = await call("submit", { dars: id, javob: j });
+      if (r.ok) { D.topshiriqlar.push(r.t); toast("Vazifa yuborildi ✓"); dars(V, id); } else { sn.disabled = false; toast(r.err || "Xatolik"); }
+    };
+  }
+
+  function vazifalar(V) {
+    const L = allL();
+    const T = D.topshiriqlar.slice().sort((a, b) => new Date(b.sana) - new Date(a.sana));
+    V.innerHTML = T.length ? `<div class="card tw"><table class="stack"><thead><tr><th>Dars</th><th>Javob</th><th>Holat</th><th>Sana</th></tr></thead><tbody>${T.map(t => { const d = L.find(x => x.id === t.dars_id); return `<tr><td data-l="Dars"><a href="#dars-${esc(t.dars_id)}">${esc(d ? d.nom : t.dars_id)}</a></td><td data-l="Javob" style="max-width:340px;overflow-wrap:anywhere">${esc(t.javob)}${t.izoh ? `<div class="mut" style="margin-top:4px">💬 ${esc(t.izoh)}</div>` : ""}</td><td data-l="Holat"><span class="chip ${t.holat === "Baholandi" ? "g" : "o"}">${esc(t.holat)}${t.baho ? " · " + esc(t.baho) + "/10" : ""}</span></td><td data-l="Sana" class="mut">${esc(day(t.sana))}</td></tr>`; }).join("")}</tbody></table></div>`
+      : `<div class="card empty"><h3 style="color:var(--ink)">Hozircha vazifa yo'q</h3><p style="margin:8px 0 14px">Vazifalar dars sahifasida topshiriladi.</p><a class="btn p" href="#darslar">Darslarga o'tish</a></div>`;
+  }
+
+  function efirlar(V) {
+    const now = new Date(), up = D.efirlar.filter(e => e.sana && new Date(e.sana) > now), past = D.efirlar.filter(e => !e.sana || new Date(e.sana) <= now);
+    V.innerHTML = `${up.map(e => `<div class="card pad" style="border-color:#5a2a14;background:linear-gradient(120deg,#2a1208,var(--card))"><span class="chip o">● Keyingi efir</span><h3 style="font-size:24px;margin:10px 0 6px">${esc(e.nom)}</h3><p class="mut">${esc(date(e.sana))}${e.tavsif ? " · " + esc(e.tavsif) : ""}</p><div style="margin-top:14px">${e.havola ? `<a class="btn p" href="${esc(e.havola)}" target="_blank" rel="noopener">Efirga qo'shilish →</a>` : D.access.klub ? `<span class="mut">Havola efir kuni shu yerda chiqadi</span>` : `<a class="btn p" href="#obuna">Klubga qo'shilish</a>`}</div></div>`).join("")}
+      <h3 style="margin-top:6px">O'tgan efirlar yozuvi</h3>
+      ${past.length ? `<div class="grid2">${past.map(e => `<div class="card" style="overflow:hidden"><div class="vid" style="border:0;border-radius:0">${e.youtube ? `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(e.youtube)}?rel=0" title="${esc(e.nom)}" allowfullscreen loading="lazy"></iframe>` : `<div class="no">${D.access.klub ? "Yozuv tez orada" : "Yozuv klub a'zolari uchun"}</div>`}</div><div class="pad"><b>${esc(e.nom)}</b><p class="mut" style="font-size:13px">${esc(day(e.sana))}</p></div></div>`).join("")}</div>` : `<div class="card empty">Hali efirlar bo'lmagan.</div>`}`;
+  }
+
+  function obuna(V) {
+    const a = D.access;
+    V.innerHTML = `<div class="card pad">${a.klub ? `<span class="chip g">✓ AI Klub faol</span><h3 style="font-size:24px;margin:10px 0 4px">${esc(a.tugash)} gacha</h3><p class="mut">Barcha kurslar va efirlar ochiq.</p>` : `<h3 style="font-size:24px">AI Klub — <span class="it">hamma kurs bitta obunada</span></h3><p class="mut" style="margin-top:6px">Uchala onlayn kurs, oyiga 4 ta jonli efir va yozuvlar.</p>`}</div>
+      <div class="grid4">${D.tariflar.filter(t => t.oy).map(t => `<div class="card tar"><span class="mono">${t.oy} OY</span><b>${som(t.summa)}</b><span class="mut" style="font-size:13px">oyiga ${som(Math.round(t.summa / t.oy))}</span></div>`).join("")}</div>
+      <div class="grid3">${D.tariflar.filter(t => t.kurs).map(t => `<div class="card tar"><span class="mono">BITTA KURS</span><span style="font-weight:700">${esc(t.nom)}</span><b style="font-size:22px">${som(t.summa)}</b></div>`).join("")}</div>
+      <div class="card pad" style="display:grid;gap:10px"><b>Qanday to'lanadi?</b>
+        <p class="mut">1. Botda «💳 To'lov qilish» ni bosing va tarifni tanlang.<br>2. Kartaga o'tkazing${D.karta ? ": <b style='color:var(--ink)'>" + esc(D.karta) + "</b>" : ""}.<br>3. Chek rasmini botga yuboring — admin tasdiqlagach kirish avtomatik ochiladi.</p>
+        <a class="btn p" style="width:max-content" href="https://t.me/${esc(D.bot)}?start=tolov" target="_blank" rel="noopener">Botda to'lash →</a>
+        <p class="mut" style="font-size:13px">Click va Payme orqali to'lov tez orada shu yerning o'zida bo'ladi.</p></div>`;
+  }
+
+  function profil(V) {
+    const u = D.user;
+    V.innerHTML = `<div class="grid2"><div class="card pad" style="display:grid;gap:14px">
+        <div class="row"><div class="av" style="width:56px;height:56px;font-size:22px">${esc((u.ism || "?")[0])}</div><div><h3>${esc(u.ism)}</h3><span class="mut">${u.username ? "@" + esc(u.username) : ""}</span></div></div>
+        <label>Ism familiya<input id="pi" value="${esc(u.ism)}"></label>
+        <label>Telefon<input value="${esc(u.telefon || "ulanmagan — botda «Raqamni yuborish»")}" disabled></label>
+        <button class="btn p" id="ps" style="width:max-content">Saqlash</button></div>
+      <div class="card pad" style="display:grid;gap:12px;align-content:start"><b>Hisob</b>
+        <div class="row"><span class="mut">Telegram</span><span class="chip g sp">Ulangan</span></div>
+        <div class="row"><span class="mut">Obuna</span><span class="sp">${D.access.klub ? "AI Klub · " + esc(D.access.tugash) : "yo'q"}</span></div>
+        <a class="btn g" href="https://t.me/${esc(D.bot)}" target="_blank" rel="noopener">Botni ochish</a>
+        <button class="btn bad" id="lo">${IC.out.replace("<svg", '<svg style="width:18px;height:18px"')} Hisobdan chiqish</button></div></div>`;
+    $("#ps").onclick = async () => { const n = $("#pi").value.trim(); if (n.length < 2) return; await call("profile", { ism: n }); D.user.ism = n; toast("Saqlandi ✓"); shell(); route(); };
+    $("#lo").onclick = async () => { try { await call("logout"); } catch (e) {} XT.setToken(""); location.reload(); };
+  }
+
+  boot();
+}
+</script>
+</body>
+</html>
