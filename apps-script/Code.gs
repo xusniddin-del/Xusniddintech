@@ -9,7 +9,9 @@
  * 3. ⚙ Loyiha sozlamalari → Script Properties:
  *      BOT_TOKEN  = yangi botning tokeni
  *      ADMIN_IDS  = adminlar Telegram ID'si, vergul bilan (masalan: 123456789,987654321)
- *      KARTA      = to'lov uchun karta raqami va egasi (masalan: 8600 1234 5678 9012 · Xusniddin S.)
+ *      KARTA      = (ixtiyoriy) TezCheck ulanmagan bo'lsa — karta raqami, chek rasmi bilan to'lov
+ *      TEZCHECK_KEY  = TezCheck maxfiy API kalit (aps_…)  } ikkalasi bo'lsa — to'lov Click/Payme/Uzum/karta
+ *      TEZCHECK_DESK = TezCheck kassa kodi (cdk_…)        } orqali, kirish AVTOMATIK ochiladi
  *      SAYT       = https://xusniddintech.uz
  * 4. Yuqoridan funksiya tanlang: setup → Run (ruxsat so'raydi — "Allow").
  *    Jadvallar yaratiladi, kurslar va darslar namunasi qo'shiladi.
@@ -102,6 +104,7 @@ function doPost(e) {
     if (!c.get(k)) { c.put(k, "1", 21600); try { bot(d); } catch (x) { console.error(x); } }
     return out({ ok: true });
   }
+  if (!d.action && d.data && d.data.bill_id) { try { tcWebhook(d.data.bill_id); } catch (x) { console.error(x); } return out({ ok: true }); }
   try { return out(api(d)); } catch (x) { console.error(x); return out({ ok: false, err: "Server xatosi" }); }
 }
 const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
@@ -217,6 +220,7 @@ function api(d) {
   if (a === "payDecide") return { ok: payDecide(d.id, d.ok, u.ism) };
   if (a === "chek") {
     const p = rows("Tolovlar").find(x => x.id === d.id); if (!p || !p.chek) return { ok: false };
+    if (String(p.chek).indexOf("tc:") === 0) return { ok: false, err: "Bu to'lov TezCheck orqali — chek rasmi yo'q" };
     const f = tg("getFile", { file_id: p.chek }); if (!f || !f.ok) return { ok: false };
     const b = UrlFetchApp.fetch("https://api.telegram.org/file/bot" + prop("BOT_TOKEN") + "/" + f.result.file_path).getBlob();
     return { ok: true, img: "data:" + b.getContentType() + ";base64," + Utilities.base64Encode(b.getBytes()) };
@@ -246,7 +250,7 @@ function api(d) {
 function ytId(v) { const m = String(v).match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/); return m ? m[1] : String(v).trim().slice(0, 11); }
 
 function payDecide(id, ok, by) {
-  const p = rows("Tolovlar").find(x => x.id === id); if (!p || p.holat !== "Kutilmoqda") return false;
+  const p = rows("Tolovlar").find(x => x.id === id); if (!p || (p.holat !== "Kutilmoqda" && p.holat !== "To'lanmoqda")) return false;
   if (ok) {
     const o = grant(String(p.tg_id), p.tarif, "To'lov " + p.id);
     upd("Tolovlar", "id", id, { holat: "Tasdiqlandi", izoh: "by " + by });
@@ -256,6 +260,79 @@ function payDecide(id, ok, by) {
     send(p.tg_id, "❌ To'lov tasdiqlanmadi. Chekni tekshirib, qaytadan yuboring yoki adminga yozing: @mot_075");
   }
   return true;
+}
+
+/* ---------------- TEZCHECK (Click, Payme, Uzum, karta) ----------------
+ * Script Properties: TEZCHECK_KEY = aps_…, TEZCHECK_DESK = cdk_…  → keyin tezcheckUlash → Run.
+ * TezCheck kabinetida Webhook manzili = WEBAPP_URL (/exec). Webhook'ga ko'r-ko'rona ishonilmaydi:
+ * har safar chek holati TezCheck'ning o'zidan so'raladi. */
+const TC_API = "https://api.tezcheck.uz/api/merchant/v1";
+const tcOn = () => !!(prop("TEZCHECK_KEY") && prop("TEZCHECK_DESK"));
+function tcCall(path, body, idem) {
+  const h = { Authorization: "Bearer " + prop("TEZCHECK_KEY"), "X-Cash-Desk-Code": prop("TEZCHECK_DESK"), Accept: "application/json" };
+  if (idem) h["Idempotency-Key"] = idem;
+  const r = UrlFetchApp.fetch(TC_API + path, { method: "post", contentType: "application/json", headers: h, payload: JSON.stringify(body || {}), muteHttpExceptions: true });
+  let j = {}; try { j = JSON.parse(r.getContentText()); } catch (x) {}
+  const code = r.getResponseCode();
+  if (code < 200 || code >= 300) { const er = j.error || {}; throw new Error("TezCheck " + code + ": " + (er.code || "") + " " + (er.message || j.message || r.getContentText().slice(0, 200))); }
+  return j.data || {};
+}
+/* Botda tarif tanlanganda: chek ochib, «To'lash» tugmasini beradi */
+function tcStart(f, t) {
+  const u = upsertUser(f), id = uid("p");
+  const body = { amount_minor: Math.round(Number(t.summa) * 100), currency: "UZS", title: "Xusniddin Tech — " + t.nom, description: (u.ism || f.first_name || "") + " · " + f.id + " · " + id, external_reference: id };
+  let d;
+  try { d = tcCall("/bills", Object.assign({ return_url: "https://t.me/" + botName() }, body), id); }
+  catch (x) {
+    console.error(x);
+    try { d = tcCall("/bills", body, id + "-n"); } catch (y) { console.error(y); return send(f.id, "⚠️ To'lov tizimi hozir javob bermadi. Birozdan so'ng qayta urinib ko'ring yoki adminga yozing: @mot_075", { reply_markup: MENU }); }
+  }
+  const b = d.bill || {}, url = d.payment_url || b.payment_url;
+  if (!b.id || !url) return send(f.id, "⚠️ To'lov havolasini olib bo'lmadi. Qayta urinib ko'ring.", { reply_markup: MENU });
+  add("Tolovlar", { id: id, sana: NOW(), tg_id: f.id, ism: u.ism || f.first_name, tarif: t.id, summa: t.summa, chek: "tc:" + b.id, holat: "To'lanmoqda", izoh: "TezCheck" });
+  return send(f.id, "💳 <b>" + esc(t.nom) + "</b>\nSumma: <b>" + som(t.summa) + "</b>\n\nClick, Payme, Uzum yoki karta bilan to'lang. To'lov o'tishi bilan kirish <b>avtomatik</b> ochiladi.",
+    { reply_markup: { inline_keyboard: [[{ text: "💳 To'lash — " + som(t.summa), url: url }], [{ text: "🔄 To'ladim, tekshirish", callback_data: "chk:" + id }]] } });
+}
+/* Chek holatini TezCheck'dan so'raydi → "paid" | "wait" | "dead" */
+function tcVerify(payId) {
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const p = rows("Tolovlar").find(x => x.id === payId);
+    if (!p || p.holat !== "To'lanmoqda" || String(p.chek).indexOf("tc:") !== 0) return p && p.holat === "Tasdiqlandi" ? "paid" : "dead";
+    const d = tcCall("/bills/" + encodeURIComponent(String(p.chek).slice(3)), {});
+    const b = d.bill || {}, pm = d.payment || {};
+    const paid = d.paid === true || b.paid === true || pm.state === "succeeded";
+    const test = String(d.environment || b.environment || pm.environment || "") === "test" || d.livemode === false || b.livemode === false;
+    const sumOk = !pm.amount_minor || Number(pm.amount_minor) >= Number(p.summa) * 100;
+    if (paid && sumOk && (!test || prop("TEZCHECK_TEST") === "ha")) {
+      payDecide(p.id, true, "TezCheck" + (test ? " (test)" : ""));
+      toAdmins("💰 <b>To'lov keldi (TezCheck)</b>\n👤 " + esc(p.ism) + "\n📦 " + esc((TARIFLAR.find(x => x.id === p.tarif) || {}).nom) + "\n💵 " + som(p.summa));
+      return "paid";
+    }
+    if (paid) { upd("Tolovlar", "id", p.id, { izoh: test ? "Test to'lovi — kirish ochilmadi" : "Summa kam: " + Number(pm.amount_minor) / 100 }); return "wait"; }
+    if (["expired", "revoked", "exhausted", "cancelled", "canceled"].indexOf(String(b.state)) >= 0) { upd("Tolovlar", "id", p.id, { holat: "Bekor", izoh: "Chek: " + b.state }); return "dead"; }
+    return "wait";
+  } finally { lock.releaseLock(); }
+}
+function tcWebhook(billId) {
+  const p = rows("Tolovlar").find(x => x.chek === "tc:" + billId);
+  if (p) tcVerify(p.id);
+}
+/* Har 10 daqiqada: o'quvchi «tekshirish»ni bosmasa ham to'lov hisobga olinadi */
+function tcSweep() {
+  if (!tcOn()) return;
+  const now = Date.now();
+  rows("Tolovlar").filter(p => p.holat === "To'lanmoqda").slice(-30).forEach(p => {
+    if (now - new Date(p.sana).getTime() > 3 * 864e5) return upd("Tolovlar", "id", p.id, { holat: "Bekor", izoh: "Muddati o'tdi" });
+    try { tcVerify(p.id); } catch (x) { console.error(x); }
+  });
+}
+/* Bir marta Run qiling: kalitlarni tekshiradi va 10 daqiqalik taymerni qo'yadi */
+function tezcheckUlash() {
+  if (!tcOn()) throw new Error("Avval Script Properties'ga TEZCHECK_KEY va TEZCHECK_DESK qo'shing");
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === "tcSweep").forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger("tcSweep").timeBased().everyMinutes(10).create();
+  console.log("✅ TezCheck ulandi. Taymer qo'yildi. TezCheck kabinetida Webhook manzili: " + prop("WEBAPP_URL"));
 }
 
 /* ---------------- BOT ---------------- */
@@ -285,8 +362,17 @@ function bot(up) {
     }
     if (data.indexOf("tar:") === 0) {
       const t = TARIFLAR.find(x => x.id === data.slice(4)); if (!t) return;
+      if (tcOn()) return tcStart(f, t);
       C.put("pay" + f.id, t.id, 3600);
       return send(f.id, "💳 <b>" + esc(t.nom) + "</b>\nSumma: <b>" + som(t.summa) + "</b>\n\nKarta: <code>" + esc(prop("KARTA") || "admin yuboradi") + "</code>\n\nTo'lov qilib, <b>chek rasmini shu yerga yuboring</b>. Admin tekshirgach, kirish avtomatik ochiladi.");
+    }
+    if (data.indexOf("chk:") === 0) {
+      const p0 = rows("Tolovlar").find(x => x.id === data.slice(4) && String(x.tg_id) === String(f.id));
+      if (!p0) return;
+      if (p0.holat === "Tasdiqlandi") return send(f.id, "✅ Bu to'lov allaqachon tasdiqlangan.", { reply_markup: MENU });
+      const st = tcVerify(p0.id);
+      if (st === "paid") return;
+      return send(f.id, st === "dead" ? "⌛ Bu to'lov havolasi eskirgan. Qaytadan «💳 To'lov qilish» ni bosing." : "⏳ To'lov hali kelmadi. To'lagan bo'lsangiz, 1–2 daqiqadan so'ng yana tekshiring — kirish o'zi ham ochiladi.");
     }
     if ((data.indexOf("pa:") === 0 || data.indexOf("pr:") === 0) && isAdmin(f.id)) {
       const okk = payDecide(data.slice(3), data[1] === "a", f.first_name);
