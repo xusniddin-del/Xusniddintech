@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#131313">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,700&family=JetBrains+Mono:wght@600;700&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=JetBrains+Mono:wght@600;700&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../panel.css">
 <style>
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -51,7 +51,7 @@
   const { call, esc, som, date, day, $, toast } = XT;
   const root = document.getElementById("root");
   let A = null, ME = null;
-  const NAV = [["dash", "Umumiy", IC.sun], ["daromad", "Daromad va voronka", IC.chart], ["arizalar", "Arizalar", IC.inbox], ["tolovlar", "To'lovlar", IC.card], ["users", "O'quvchilar", IC.users], ["vazifalar", "Vazifalar", IC.task], ["kurslar", "Kurslar va darslar", IC.book], ["efirlar", "Efirlar", IC.live], ["promo", "Promokodlar", IC.gift], ["eslatma", "Avto-eslatmalar", IC.bell], ["xabar", "Xabar yuborish", IC.send]];
+  const NAV = [["dash", "Umumiy", IC.sun], ["daromad", "Daromad va voronka", IC.chart], ["arizalar", "Arizalar", IC.inbox], ["tolovlar", "To'lovlar", IC.card], ["users", "O'quvchilar", IC.users], ["vazifalar", "Vazifalar", IC.task], ["kurslar", "Kurslar va darslar", IC.book], ["efirlar", "Efirlar", IC.live], ["promo", "Promokodlar", IC.gift], ["sert", "Sertifikat", IC.badge], ["eslatma", "Avto-eslatmalar", IC.bell], ["xabar", "Xabar yuborish", IC.send]];
 
   async function boot() {
     if (!XT.token && !XT.DEMO) return XT.login(root, "Admin <span class='it'>panel</span>", "Faqat adminlar uchun. Telegram orqali kiring.");
@@ -84,7 +84,7 @@
     if (v === "chiqish") { call("logout").catch(() => {}).finally(() => { XT.setToken(""); location.hash = ""; location.reload(); }); return; }
     XT.mark(v);
     $("#ttl").textContent = (NAV.find(n => n[0] === v) || NAV[0])[1];
-    const V = $("#v"); ({ dash, daromad, arizalar, tolovlar, users, vazifalar, kurslar, efirlar, promo, eslatma, xabar }[v] || dash)(V);
+    const V = $("#v"); ({ dash, daromad, arizalar, tolovlar, users, vazifalar, kurslar, efirlar, promo, sert, eslatma, xabar }[v] || dash)(V);
   }
   const uName = id => { const u = A.users.find(x => String(x.id) === String(id)); return u ? u.ism : id; };
   const tarif = id => (A.tariflar.find(t => t.id === id) || { nom: id }).nom;
@@ -295,6 +295,32 @@
     $("#np").onclick = () => ed({ faol: true });
     V.querySelectorAll("[data-p]").forEach(b => b.onclick = () => ed(A.promokodlar.find(x => x.id === b.dataset.p)));
     V.querySelectorAll("[data-cp]").forEach(b => b.onclick = async () => { const l = "https://t.me/" + (ME.bot || "") + "?start=promo_" + b.dataset.cp; try { await navigator.clipboard.writeText(l); toast("Havola nusxalandi"); } catch (e) { prompt("Havola:", l); } });
+  }
+
+  /* ---------- Sertifikat: imzolar ---------- */
+  async function sert(V) {
+    const C = A.sertifikatlar || [];
+    V.innerHTML = `<div class="grid2" style="align-items:start"><div class="card" style="overflow:hidden"><img src="../img/sert-bg.jpg" alt="Sertifikat foni" style="display:block;width:100%"></div>
+      <div class="card pad" style="display:grid;gap:10px;align-content:start"><b style="font-size:17px">Qanday ishlaydi?</b><p class="mut" style="font-size:14.5px">O'quvchi kursning oxirgi darsini tugatishi bilan sertifikat (PDF) avtomatik botiga boradi. Ism, kurs, sana, raqam va QR kod o'zi yoziladi. Imzolarni shu yerda yuklaysiz.</p>
+        <div class="row"><button class="btn p sm" id="st">Namunani botimga yuborish</button><a class="btn g sm" href="../sertifikat/" target="_blank" rel="noopener">Tekshirish sahifasi</a></div></div></div>
+      <h3 class="sec">Imzolar</h3><div class="grid2" id="sg"><div class="card pad"><div class="spin"></div></div></div>
+      <h3 class="sec">Berilgan sertifikatlar · ${C.length}</h3>
+      ${C.length ? `<div class="card tw"><table class="stack"><thead><tr><th>Raqam</th><th>O'quvchi</th><th>Kurs</th><th>Sana</th><th></th></tr></thead><tbody>${C.slice().reverse().map(c => `<tr><td data-l="Raqam" style="font-family:var(--mono);font-size:13px">${esc(c.id)}</td><td data-l="O'quvchi">${esc(c.ism)}</td><td data-l="Kurs">${esc(c.kurs)}</td><td data-l="Sana" class="mut">${esc(day(c.sana))}</td><td><a class="btn g sm" href="../sertifikat/?id=${encodeURIComponent(c.id)}" target="_blank" rel="noopener">Tekshirish</a></td></tr>`).join("")}</tbody></table></div>` : `<div class="card empty"><span class="ei">${IC.badge}</span><h3>Hali sertifikat berilmagan</h3><p>Birinchi o'quvchi kursni tugatganda shu yerda chiqadi.</p></div>`}`;
+    $("#st").onclick = async () => { const b = $("#st"); b.disabled = true; b.textContent = "Tayyorlanmoqda… (10–20 soniya)"; const r = await call("sertTest").catch(() => ({})); toast(r.ok ? "Botingizga yuborildi ✓" : "Xatolik — Apps Script'da ruxsat bering"); b.disabled = false; b.textContent = "Namunani botimga yuborish"; };
+    let cfg; try { cfg = await call("sertCfg"); } catch (e) { cfg = {}; }
+    if (!cfg.ok) return $("#sg").innerHTML = `<div class="card pad mut">Imzolarni yuklab bo'lmadi. Code.gs yangilanganini tekshiring.</div>`;
+    const imgs = {};
+    $("#sg").innerHTML = cfg.s.map(g => `<div class="card pad" style="display:grid;gap:12px;align-content:start" data-n="${g.n}"><b>${g.n}-imzo</b>
+        <div style="height:110px;border-radius:14px;background:#fff repeating-conic-gradient(#f1f0ec 0 25%,#fff 0 50%) 0 0/16px 16px;border:1px dashed var(--line);display:grid;place-items:center;overflow:hidden" class="pv">${g.img ? `<img src="${g.img}" alt="" style="max-height:96px;max-width:90%">` : `<span style="font:700 26px Caveat,cursive;color:#555">${esc(g.ism.split(" ")[0])} ${esc((g.ism.split(" ")[1] || "")[0] || "")}.</span>`}</div>
+        <div class="row"><label class="btn g sm" style="display:inline-flex;cursor:pointer">⬆ PNG yuklash<input type="file" accept="image/png,image/jpeg" hidden class="fi"></label>${g.img ? `<button class="btn bad sm dl">Imzoni o'chirish</button>` : `<span class="mut" style="font-size:13px">Hozir yozma shriftda</span>`}</div>
+        <label>Ism familiya<input class="ism" value="${esc(g.ism)}"></label><label>Lavozim<input class="rol" value="${esc(g.rol)}"></label>
+        <button class="btn p sm sv" style="width:max-content">Saqlash</button></div>`).join("");
+    $("#sg").querySelectorAll("[data-n]").forEach(c => {
+      const n = +c.dataset.n;
+      c.querySelector(".fi").onchange = e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { const im = new Image(); im.onload = () => { const sc = Math.min(1, 700 / im.width, 280 / im.height), cv = document.createElement("canvas"); cv.width = Math.round(im.width * sc); cv.height = Math.round(im.height * sc); cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); imgs[n] = cv.toDataURL("image/png"); c.querySelector(".pv").innerHTML = `<img src="${imgs[n]}" alt="" style="max-height:96px;max-width:90%">`; toast("Saqlash tugmasini bosing"); }; im.src = rd.result; }; rd.readAsDataURL(f); };
+      const dl = c.querySelector(".dl"); if (dl) dl.onclick = () => { imgs[n] = ""; c.querySelector(".pv").innerHTML = `<span class="mut">Yozma shrift ishlatiladi</span>`; toast("Saqlash tugmasini bosing"); };
+      c.querySelector(".sv").onclick = async e => { const b = e.currentTarget; b.disabled = true; const r = await call("sertSave", { n, ism: c.querySelector(".ism").value.trim(), rol: c.querySelector(".rol").value.trim(), img: imgs[n] }); b.disabled = false; toast(r.ok ? "Saqlandi ✓" : r.err || "Xatolik"); if (r.ok) delete imgs[n]; };
+    });
   }
 
   /* ---------- Avto-eslatmalar ---------- */

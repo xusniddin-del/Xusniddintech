@@ -227,6 +227,20 @@ function api(d) {
     return { ok: true, arizalar: R("Arizalar"), users: R("Foydalanuvchilar"), obunalar: R("Obunalar"), tolovlar: R("Tolovlar"), kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), progress: R("Progress"), promokodlar: R("Promokodlar"), sertifikatlar: R("Sertifikatlar"), tariflar: TARIFLAR, tezcheck: tcOn(), bot: botName(),
       avto: { promo: sotuvKod(), n1: Number(prop("SOTUV_N1") || 0), n2: Number(prop("SOTUV_N2") || 0), yoqilgan: ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === "sotuv") } };
   }
+  if (a === "sertCfg") return { ok: true, s: sigs().map(g => { let img = ""; if (g.file) { try { const b = DriveApp.getFileById(g.file).getBlob(); img = "data:" + b.getContentType() + ";base64," + Utilities.base64Encode(b.getBytes()); } catch (e) {} } return { n: g.n, ism: g.ism, rol: g.rol, img: img }; }) };
+  if (a === "sertSave") {
+    const n = d.n === 2 ? 2 : 1;
+    P.setProperty("SIG" + n + "_ISM", clean(d.ism, 60)); P.setProperty("SIG" + n + "_ROL", clean(d.rol, 60));
+    if (d.img === "") { const old = prop("SIG" + n + "_FILE"); if (old) { try { DriveApp.getFileById(old).setTrashed(true); } catch (e) {} } P.deleteProperty("SIG" + n + "_FILE"); }
+    else if (d.img) {
+      const m = String(d.img).match(/^data:(image\/(png|jpeg));base64,(.+)$/); if (!m) return { ok: false, err: "PNG yoki JPG kerak" };
+      const bytes = Utilities.base64Decode(m[3]); if (bytes.length > 1.5e6) return { ok: false, err: "Fayl juda katta" };
+      const old = prop("SIG" + n + "_FILE"); if (old) { try { DriveApp.getFileById(old).setTrashed(true); } catch (e) {} }
+      P.setProperty("SIG" + n + "_FILE", DriveApp.createFile(Utilities.newBlob(bytes, m[1], "imzo-" + n + "." + (m[2] === "png" ? "png" : "jpg"))).getId());
+    }
+    return { ok: true };
+  }
+  if (a === "sertTest") { sertSinov(u.id); return { ok: true }; }
   if (a === "nudge") return { ok: true, n: d.kind === "inactive" ? nudgeInactive(true) : d.kind === "sotuv" ? sotuv() : nudgeExpiring(7) };
   if (a === "arizaSet") { upd("Arizalar", "id", d.id, { holat: clean(d.holat, 30), izoh: clean(d.izoh, 300) }); return { ok: true }; }
   if (a === "grant") {
@@ -500,6 +514,13 @@ function sertPdf(c) {
     T(ds.length + " dars" + (min ? ", " + (min >= 60 ? Math.floor(min / 60) + " soat " : "") + (min % 60 ? min % 60 + " daqiqa" : "") : "") + ".", 34, 249, 300, 9.5, 400, "#55534e");
     T(Utilities.formatDate(dt, TZ, "dd.MM.yyyy"), 424, 349, 200, 7.5, 400, "#55534e", true);
     T(c.id, 424, 363, 200, 9.5, 800, "#151515", true);
+    sigs().forEach((g, i) => {
+      const x = i ? 206 : 34;
+      if (g.file) { try { const im = sl.insertImage(DriveApp.getFileById(g.file).getBlob()); const r = im.getWidth() / im.getHeight(), h = Math.min(36, 150 / r); im.setLeft(x * k).setTop((330 - h - 2) * k).setHeight(h * k).setWidth(h * r * k); } catch (e) { g.file = ""; } }
+      if (!g.file) { const b = T(g.qisqa, x, 300, 150, 24, 400, "#2b2b2b"); try { b.getText().getTextStyle().setFontFamily("Caveat"); } catch (e) {} b.setRotation(-4); }
+      T(g.ism, x, 339, 160, 9, 700);
+      T(g.rol, x, 352, 160, 7.5, 400, "#6b6964");
+    });
     try {
       const qr = UrlFetchApp.fetch("https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&data=" + encodeURIComponent(site + "/sertifikat/?id=" + c.id)).getBlob();
       sl.insertImage(qr, 634 * k, 318 * k, 60 * k, 60 * k);
@@ -508,10 +529,15 @@ function sertPdf(c) {
     return DriveApp.getFileById(id).getAs("application/pdf").setName("Sertifikat-" + c.id + ".pdf");
   } finally { try { DriveApp.getFileById(id).setTrashed(true); } catch (x) {} }
 }
+/* Imzolar: admin paneldan o'zgartiriladi (ism, lavozim, PNG imzo — Drive'da saqlanadi) */
+function sigs() {
+  const D = [["Xusniddin Sharofiddinov", "Asoschi, bosh mentor"], ["Salomatxon Toshmurotova", "Mentor"]];
+  return [1, 2].map((n, i) => { const ism = prop("SIG" + n + "_ISM") || D[i][0]; return { n: n, ism: ism, rol: prop("SIG" + n + "_ROL") || D[i][1], file: prop("SIG" + n + "_FILE"), qisqa: ism.split(" ")[0] + " " + (ism.split(" ")[1] || "").charAt(0) + "." }; });
+}
 /* Admin uchun sinov: Run → oxirgi sertifikatni o'zingizga yuboradi (yoki namunani) */
-function sertSinov() {
-  const c = rows("Sertifikatlar").slice(-1)[0] || { id: "XT-NAMUNA", sana: NOW(), tg_id: ADMINS()[0], ism: "Ism Familiya", kurs: "Vibe coding" };
-  sertSend(Object.assign({}, c, { tg_id: ADMINS()[0] }));
+function sertSinov(to) {
+  const c = rows("Sertifikatlar").slice(-1)[0] || { id: "XT-NAMUNA", sana: NOW(), ism: "Ism Familiya", kurs: "Vibe coding", kurs_id: "on-vibe" };
+  sertSend(Object.assign({}, c, { tg_id: to || ADMINS()[0] }));
 }
 
 /* ---------------- AVTO-SOTUV ----------------
