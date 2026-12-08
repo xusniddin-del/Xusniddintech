@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Xusniddin Tech — IT kurslar</title>
+<meta name="claude:search" content="Xusniddin Tech o'quv platformasining bosh sahifasi: Marg'ilondagi oflayn va onlayn IT kurslar — kompyuter savodxonligi, prompt injiniring, vibe coding, oylik klub. To'liq qora fon, to'q sariq urg'u va kursiv serif sarlavhalarli kurs landing sahifasi: kurs tanlash testi, kabinet maketi, loyihalar, ustoz yo'li va ro'yxatdan o'tish formasi.">
+<meta name="description" content="Xusniddin Sharofiddinov bilan kompyuter savodxonligi, prompt injiniring va vibe coding. Marg'ilonda oflayn, butun O'zbekiston bo'ylab onlayn.">
+<meta name="theme-color" content="#0a0a0b">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,700&family=JetBrains+Mono:wght@600;700&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="logo" href="#"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h4l6 9-6 9H7l6-9z"/></svg>xusniddin<span>tech</span></a>
+    <nav class="menu" id="menu"><a href="#kurslar">Kurslar</a><a href="#kimga">Kimga mos</a><a href="klub/">Klub</a><a href="#efir">Efir</a><a href="#men">Ustoz</a><a href="#manzil">Manzil</a></nav>
+    <div class="act">
+      <a class="btn g sm hide-s" href="https://t.me/Xusniddintech_bot">Kirish</a>
+      <a class="btn p sm" href="#kurslar">Kurs tanlash →</a>
+      <button class="ic burger" id="burger" aria-label="Menyu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<style>
+.hero{position:relative;overflow:hidden;padding:clamp(48px,7vw,96px) 0 clamp(56px,7vw,96px);
+  background:radial-gradient(50% 60% at 78% 40%,rgba(255,87,34,.16),transparent 70%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='360'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.07'%3E%3Crect x='20' y='30' width='150' height='84' rx='6'/%3E%3Cpath d='M20 46h150M36 64h80M36 78h110M36 92h60'/%3E%3Crect x='300' y='150' width='170' height='96' rx='6'/%3E%3Cpath d='M300 166h170M316 186h120M316 200h70M316 214h100'/%3E%3Crect x='110' y='250' width='120' height='70' rx='6'/%3E%3Cpath d='M110 264h120M124 282h70M124 296h40'/%3E%3Cpath d='M170 72h60v100h70' stroke-dasharray='3 5'/%3E%3C/g%3E%3Cg fill='%23ffffff' fill-opacity='.12'%3E%3Ccircle cx='28' cy='38' r='2'/%3E%3Ccircle cx='36' cy='38' r='2'/%3E%3Ccircle cx='308' cy='158' r='2'/%3E%3Ccircle cx='316' cy='158' r='2'/%3E%3C/g%3E%3Crect x='440' y='40' width='44' height='26' rx='4' fill='none' stroke='%23ff5722' stroke-opacity='.35'/%3E%3C/svg%3E")}
+.hero::after{content:"";position:absolute;inset:auto 0 0;height:120px;background:linear-gradient(transparent,var(--bg));pointer-events:none}
+.hero .wrap{position:relative;z-index:1;display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(28px,5vw,64px);align-items:center}
+.hero h1{font:800 clamp(40px,6.2vw,76px)/1 var(--body);letter-spacing:-.04em;margin:22px 0 22px}
+.hero .lead{font-size:clamp(17px,1.6vw,19px);color:#d6d3cf;max-width:580px}
+.hero .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.who{position:relative;border-radius:24px;overflow:hidden;aspect-ratio:4/4.6;background:#1a0b05}
+.who img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
+.who .id{position:absolute;left:14px;right:14px;bottom:14px;padding:16px 18px;border-radius:16px;background:rgba(14,14,16,.86);backdrop-filter:blur(12px);border:1px solid var(--line)}
+.who .id .t{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.who .id b{font-size:18px}.who .id small{color:var(--mut);font-size:13px}
+.who .st{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.who .st span{font-size:13px;color:var(--mut)}.who .st em{font:700 italic 24px/1 var(--ser);color:var(--ink);margin-right:4px}
+.who .tag{position:absolute;top:14px;left:14px;display:flex;gap:8px;align-items:center;padding:8px 12px;border-radius:12px;background:rgba(14,14,16,.8);border:1px solid var(--line);font:600 12px var(--mono);letter-spacing:.05em}
+.who .tag i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+@media(max-width:900px){.hero .wrap{grid-template-columns:1fr}.who{max-width:460px}}
+</style>
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="eb"><i></i>AMALIY IT KURSLARI · XUSNIDDINTECH.UZ</span>
+      <h1>Kompyuterdan AI'gacha — <span class="it">qilib</span> o'rganing</h1>
+      <p class="lead">Nevra, Oldi-Berdi, Kitobim va Vector'ni AI yordamida o'zim qurganman. Aynan shu usulni sizga sodda tilda, real loyihalar ustida o'rgataman.</p>
+      <div class="cta">
+        <a class="btn p" href="#kurslar">Kerakli kursni tanlash →</a>
+        <a class="btn g" href="#" data-quiz>Qaysi kurs mos? — test</a>
+      </div>
+    </div>
+    <div class="who">
+      <img src="img/xusniddin.webp" alt="Xusniddin Sharofiddinov" width="900" height="900">
+      <span class="tag"><i></i>IT PARK REZIDENTI</span>
+      <div class="id">
+        <div class="t"><b>Xusniddin Sharofiddinov</b><small>IT ustoz · Vector asoschisi</small></div>
+        <div class="st"><span><em>8 yil</em>tajriba</span><span><em>1000+</em>o'quvchi</span><span><em>4</em>loyiha</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.efir{display:grid;grid-template-columns:auto 1fr auto;gap:clamp(18px,3vw,36px);align-items:center;padding:clamp(20px,3vw,30px);border-radius:22px;background:linear-gradient(110deg,#1b0d07,var(--card) 60%);border:1px solid #3a1d10}
+.efir .d{display:grid;place-items:center;width:96px;height:96px;border-radius:18px;background:var(--or);color:#fff;text-align:center}
+.efir .d b{font:700 italic 44px/.9 var(--ser)}.efir .d span{font:600 11px var(--mono);letter-spacing:.08em}
+.efir h3{font-size:clamp(20px,2.4vw,26px);margin:8px 0 6px}
+.efir p{color:var(--mut)}
+@media(max-width:820px){.efir{grid-template-columns:auto 1fr}.efir .btn{grid-column:1/-1}}
+</style>
+<section id="efir" style="margin-top:-24px;position:relative;z-index:2">
+  <div class="wrap">
+    <div class="efir">
+      <div class="d"><div><b>15</b><br><span>DEKABR</span></div></div>
+      <div><span class="mono" style="color:var(--or2)">● BEPUL JONLI EFIR · <span id="cd"></span></span><h3>AI bilan ishlash va vibe coding: birinchi qadam</h3><p>Aniq vaqti so'rovnoma orqali tanlanadi. 28-dekabrdan onlayn kurslar va klubga qabul ochiladi.</p></div>
+      <a class="btn w" href="https://t.me/xusniddintech">Kanalga qo'shilish →</a>
+    </div>
+  </div>
+</section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.stats .card{padding:22px 24px;display:grid;gap:16px}
+.stats .top{display:flex;justify-content:space-between;align-items:center}
+.stats .top span{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--mut);font-size:13px}
+.stats p{padding-top:14px;border-top:1px solid var(--line);color:#d6d3cf;font-size:15px}
+@media(max-width:900px){.stats{grid-template-columns:1fr 1fr}}
+@media(max-width:440px){.stats{grid-template-columns:1fr}}
+</style>
+<section class="band" style="padding-bottom:0">
+  <div class="wrap stats">
+    <div class="card"><div class="top"><span class="mono">O'QUVCHILAR</span><span>↗</span></div><div class="big">1000+</div><p>2018-yildan beri men bilan o'qigan bolalar va kattalar.</p></div>
+    <div class="card"><div class="top"><span class="mono">TAJRIBA</span><span>↗</span></div><div class="big">8 yil</div><p>Dizayndan dasturlash va sun'iy intellektgacha.</p></div>
+    <div class="card"><div class="top"><span class="mono">JONLI LOYIHALAR</span><span>↗</span></div><div class="big">4</div><p>Vector, Nevra, Oldi-Berdi va Kitobim — ishlab turibdi.</p></div>
+    <div class="card"><div class="top"><span class="mono">KURSLAR</span><span>↗</span></div><div class="big">2 xil</div><p>Format: Marg'ilonda oflayn va butun O'zbekiston bo'ylab onlayn.</p></div>
+  </div>
+</section>
+
+<style>
+.ktabs{display:inline-flex;flex-wrap:wrap;gap:6px;padding:6px;border-radius:16px;background:var(--card);border:1px solid var(--line);margin:0 auto 28px}
+.ktabs button{min-height:46px;padding:0 18px;border:0;border-radius:12px;background:none;color:var(--mut);font:700 15px var(--body);cursor:pointer}
+.ktabs button[aria-pressed=true]{background:var(--ink);color:#111}
+.kp{display:grid;grid-template-columns:1fr 1.15fr;overflow:hidden}
+.kp .txt{padding:clamp(24px,3.5vw,44px);display:grid;gap:18px;align-content:center}
+.kp .tg{display:inline-flex;width:max-content;padding:6px 12px;border-radius:99px;background:var(--or);color:#fff;font-weight:700;font-size:13px}
+.kp h3{font-size:clamp(24px,2.8vw,32px)}
+.kp ul{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.kp li{display:grid;grid-template-columns:26px 1fr;gap:10px}
+.kp li::before{content:"✓";display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--or);color:#fff;font-size:13px;font-weight:800}
+.kp li b{display:block}.kp li span{color:var(--mut);font-size:15px}
+.kp .vis{background:radial-gradient(circle at 1px 1px,rgba(255,255,255,.09) 1px,transparent 0) 0 0/18px 18px,linear-gradient(135deg,#1a0f0a,#121214);border-left:1px solid var(--line);padding:clamp(20px,3vw,36px);display:grid;place-items:center;min-height:340px}
+.road{display:flex;flex-wrap:wrap;gap:12px 8px;align-items:center;justify-content:center;max-width:460px}
+.road span{padding:10px 14px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-weight:600;font-size:14px;white-space:nowrap}
+.road i{color:var(--or);font-style:normal}
+.road .fin{background:var(--or);border-color:var(--or);color:#fff}
+.flow{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;width:100%;max-width:520px}
+.flow .col{display:grid;gap:10px}
+.flow .it2{padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:14px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.flow .it2 em{font-style:normal;color:var(--ok)}
+.flow .ai{width:84px;height:84px;border-radius:22px;background:linear-gradient(160deg,var(--or2),var(--or));display:grid;place-items:center;color:#fff;font:700 15px var(--mono);box-shadow:0 0 40px rgba(255,87,34,.5)}
+.dash{width:100%;max-width:460px;display:grid;gap:10px}
+.dash .w{padding:14px 16px;border-radius:14px;background:var(--card2);border:1px solid var(--line)}
+.dash .row{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
+.dash .row:first-of-type{border-top:0}
+.dash .ok{color:var(--ok);font-weight:700}
+.dash .msg{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:14px;background:#000;border:1px solid var(--line);font-size:14px}
+.dash .msg b{color:var(--or2)}
+@media(max-width:860px){.kp{grid-template-columns:1fr}.kp .vis{border-left:0;border-top:1px solid var(--line);min-height:280px}}
+@media(max-width:480px){.flow{grid-template-columns:1fr}.flow .ai{margin:auto}}
+</style>
+<section class="band" id="kimga">
+  <div class="wrap" data-tabs style="text-align:center">
+    <div class="head c"><span class="eb"><i></i>KIMGA MOS</span><h2>Sizning maqsadingiz — <span class="it">bizning dastur</span></h2><p>Kompyuterni endi o'rganayotgan bo'lsangiz ham, biznesingizni avtomatlashtirmoqchi bo'lsangiz ham — yo'l bor.</p></div>
+    <div class="ktabs"><button data-tab="b" aria-pressed="true">Yangi boshlovchi</button><button data-tab="m" aria-pressed="false">Ishchi va mutaxassis</button><button data-tab="t" aria-pressed="false">Tadbirkor</button></div>
+    <div style="text-align:left">
+      <div class="card kp" data-panel="b">
+        <div class="txt"><span class="tg">Yangi boshlovchi uchun</span><h3>Noldan boshlab, ishlaydigan narsa qurasiz</h3>
+          <ul><li><div><b>Kompyuter asoslari</b><span>Word, Excel, internet — ishonch bilan</span></div></li><li><div><b>AI bilan tanishuv</b><span>ChatGPT, Claude, Gemini sodda tilda</span></div></li><li><div><b>Birinchi loyiha</b><span>Kod bilmasdan sayt va Telegram bot</span></div></li></ul></div>
+        <div class="vis"><div class="road"><span>Kompyuter</span><i>→</i><span>Word · Excel</span><i>→</i><span>Internet</span><i>→</i><span>AI asoslari</span><i>→</i><span>Birinchi sayt</span><i>→</i><span>Telegram bot</span><i>→</i><span class="fin">O'z loyihangiz</span></div></div>
+      </div>
+      <div class="card kp" data-panel="m" hidden>
+        <div class="txt"><span class="tg">Ishchi va mutaxassis uchun</span><h3>AI kundalik ishingizni soatlab qisqartiradi</h3>
+          <ul><li><div><b>Hujjat va hisobotlar</b><span>Daqiqalarda tayyor, xatosiz</span></div></li><li><div><b>Jadval va tahlil</b><span>Excel ma'lumotidan aniq xulosa</span></div></li><li><div><b>Takroriy ishlar</b><span>AI'ga topshirib, natijani tekshirasiz</span></div></li></ul></div>
+        <div class="vis"><div class="flow"><div class="col"><div class="it2">Word</div><div class="it2">Excel</div><div class="it2">Pochta</div><div class="it2">Telegram</div></div><div class="ai">AI</div><div class="col"><div class="it2">Hisobot <em>✓</em></div><div class="it2">Xat <em>✓</em></div><div class="it2">Tahlil <em>✓</em></div><div class="it2">Javob <em>✓</em></div></div></div></div>
+      </div>
+      <div class="card kp" data-panel="t" hidden>
+        <div class="txt"><span class="tg">Tadbirkor uchun</span><h3>Biznesingizga bot va sayt — o'zingiz qurasiz</h3>
+          <ul><li><div><b>Buyurtma boti</b><span>Mijozlar arizasi to'g'ri Telegramingizga</span></div></li><li><div><b>Sayt va jadval</b><span>Google Sheets bilan bog'langan tizim</span></div></li><li><div><b>Avtomatlashtirish</b><span>Eslatma va hisobotlar o'zi yuboriladi</span></div></li></ul></div>
+        <div class="vis"><div class="dash"><span class="mono" style="text-align:right">NAMUNA</span><div class="w"><div class="row"><span>Bugungi buyurtmalar</span><b>12</b></div><div class="row"><span>To'langan</span><span class="ok">9</span></div><div class="row"><span>Eslatma yuborildi</span><span class="ok">3 ✓</span></div></div><div class="msg"><span style="font-size:20px">🤖</span><span><b>Bot:</b> Yangi buyurtma — Aziz, 2 dona, Marg'ilon</span></div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.co{display:grid;grid-template-columns:.85fr 1.15fr;overflow:hidden;min-height:400px}
+.co .ph{position:relative;background:#1a0f0a;overflow:hidden}
+.co .ph img{width:100%;height:100%;object-fit:cover}
+.co .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 35%,rgba(0,0,0,.85))}
+.co .ph div{position:absolute;left:18px;right:18px;bottom:18px;z-index:1;text-align:center}
+.co .ph h3{font-size:clamp(24px,2.4vw,30px)}
+.co .ph small{display:block;margin-top:6px;font-size:13px;font-weight:600;color:#d6d3cf}
+.co .bd{padding:24px;display:flex;flex-direction:column;gap:14px}
+.co ul{list-style:none;margin:0;padding:0;display:grid;gap:9px;font-size:15px}
+.co li{display:grid;grid-template-columns:20px 1fr;gap:8px}
+.co li::before{content:"✓";color:var(--or);font-weight:800}
+.tools{display:flex;flex-wrap:wrap;gap:6px}
+.tools span{padding:6px 10px;border-radius:9px;background:var(--card2);border:1px solid var(--line);font:600 12px var(--mono)}
+.co .pr{margin-top:auto;padding-top:16px;border-top:1px solid var(--line)}
+.co .pr b{font:700 italic 30px/1 var(--ser)}.co .pr small{display:block;color:var(--mut);font-size:14px;margin:4px 0 14px}
+.co .pr .btn{width:100%}
+.co.kl{border-color:#5a2a14;background:linear-gradient(160deg,#2a1208,var(--card) 70%)}
+.co.kl .ph{background:linear-gradient(160deg,var(--or2),#c2370c);display:grid;place-items:center}
+.co.kl .ph::after{display:none}
+.co.kl .ph .n{position:static;font:700 italic clamp(40px,4.4vw,58px)/.95 var(--ser);color:#fff;text-align:center;white-space:nowrap}
+.co.kl .ph .n small{font:600 13px var(--mono);letter-spacing:.06em;color:#ffe2d5}
+.of{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:14px}
+.pv .two{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pv .two>div{padding:14px;border-radius:12px;background:var(--bg);border:1px solid var(--line);display:grid;gap:8px}
+.pv .two b{font:700 italic 24px/1 var(--ser)}.pv .two small{color:var(--mut);font-size:13px}
+.of .card{padding:22px;display:flex;flex-direction:column;gap:12px}
+.of h3{font-size:19px}
+.of .age{font:600 12px var(--mono);color:var(--or2);letter-spacing:.05em}
+.of p{color:var(--mut);font-size:15px}
+.of .pr{margin-top:auto;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.of .pr b{font:700 italic 26px/1 var(--ser)}.of .pr small{color:var(--mut);font-size:13px}
+.slots{margin-top:14px;padding:20px 24px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
+.slots .s{display:flex;flex-wrap:wrap;gap:8px}
+.slots .s span{padding:8px 13px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font:600 14px var(--mono);white-space:nowrap}
+@media(max-width:1000px){.cg{grid-template-columns:1fr}.of{grid-template-columns:1fr 1fr}.of .pv{grid-column:1/-1}}
+@media(max-width:560px){.co{grid-template-columns:1fr}.co .ph{aspect-ratio:16/10}.of{grid-template-columns:1fr}}
+</style>
+<section class="band alt" id="kurslar">
+  <div class="wrap" data-tabs>
+    <div class="head c"><span class="eb"><i></i>KURSLAR</span><h2>Sizga qaysi kurs <span class="it">mos?</span></h2><p>Qaysi natija kerakligiga qarab tanlang.</p>
+      <div class="ktabs" style="margin:10px 0 0"><button data-tab="on" aria-pressed="true">Onlayn</button><button data-tab="of" aria-pressed="false">Oflayn · Marg'ilon</button></div></div>
+
+    <div data-panel="on">
+      <div class="cg">
+        <article class="card co">
+          <div class="ph"><img src="img/xusniddin-1.webp" alt="" loading="lazy" style="object-position:57% 30%"><div><h3>Vibe coding</h3><small>Kod yozmasdan sayt va bot</small></div></div>
+          <div class="bd"><p>AI bilan ishlaydigan sayt, bot yoki ilova qurmoqchi bo'lsangiz.</p><span class="mono">KIMLAR UCHUN</span>
+            <ul><li>Sayt yoki Telegram bot kerak</li><li>Tadbirkor yoki g'oya egasisiz</li><li>Dasturlashni bilmaysiz</li></ul>
+            <div class="tools"><span>Claude</span><span>GitHub</span><span>Telegram</span><span>Sheets</span></div>
+            <div class="pr"><b>699 000 so'm</b><small>bir marta · yoki klubda 99 000/oy</small><a class="btn p" href="onlinekurslar/#on-vibe">Kursni ko'rish →</a></div></div>
+        </article>
+        <article class="card co">
+          <div class="ph"><img src="img/xusniddin-2.webp" alt="" loading="lazy" style="object-position:52% 30%"><div><h3>Prompt injiniring</h3><small>AI'ga to'g'ri vazifa berish</small></div></div>
+          <div class="bd"><p>AI vositalarini noldan, amalda o'rganmoqchi bo'lsangiz.</p><span class="mono">KIMLAR UCHUN</span>
+            <ul><li>AI'da yangi boshlovchisiz</li><li>Matn, hujjat va rasm yaratmoqchisiz</li><li>Ish va o'qishda vaqt tejamoqchisiz</li></ul>
+            <div class="tools"><span>ChatGPT</span><span>Claude</span><span>Gemini</span><span>Canva</span></div>
+            <div class="pr"><b>699 000 so'm</b><small>bir marta · yoki klubda 99 000/oy</small><a class="btn g" href="onlinekurslar/#on-prompt">Kursni ko'rish →</a></div></div>
+        </article>
+        <article class="card co">
+          <div class="ph"><img src="img/xusniddin-3.webp" alt="" loading="lazy" style="object-position:55% 30%"><div><h3>Kompyuter savodxonligi</h3><small>Noldan ishonchli foydalanuvchigacha</small></div></div>
+          <div class="bd"><p>Kompyuterdan ishonch bilan foydalanmoqchi bo'lsangiz.</p><span class="mono">KIMLAR UCHUN</span>
+            <ul><li>Kompyuterni endi o'rganyapsiz</li><li>Word, Excel ishda kerak</li><li>Internetda xavfsiz ishlamoqchisiz</li></ul>
+            <div class="tools"><span>Windows</span><span>Word</span><span>Excel</span><span>Drive</span></div>
+            <div class="pr"><b>699 000 so'm</b><small>bir marta · yoki klubda 99 000/oy</small><a class="btn g" href="onlinekurslar/#on-ks">Kursni ko'rish →</a></div></div>
+        </article>
+        <article class="card co kl">
+          <div class="ph"><div class="n">99 000<br><small>SO'M / OY</small></div></div>
+          <div class="bd"><span class="mono" style="color:var(--or2)">ENG FOYDALI</span><h3 style="font-size:26px">AI Klub</h3>
+            <ul><li>Barcha onlayn kurslar ochiq</li><li>Oyiga 4 ta jonli efir</li><li>Efir yozuvlari kabinetda qoladi</li><li>Uchala kurs alohida — 2 097 000 so'm</li></ul>
+            <div class="pr"><b>99 000 so'm/oy</b><small>kuniga ~3 300 so'm</small><a class="btn p" href="klub/">Klubga qo'shilish →</a></div></div>
+        </article>
+      </div>
+      <p class="note" style="margin-top:16px;text-align:center">Onlayn kurslar 15 yoshdan · birinchi guruh 28-dekabrdan</p>
+    </div>
+
+    <div data-panel="of" hidden>
+      <div class="of">
+        <article class="card"><span class="age">HAMMA UCHUN</span><h3>Kompyuter savodxonligi</h3><p>Kompyuter, Word, Excel va internetdan ishonchli foydalanish.</p><div class="pr"><div><b>350 000</b> <small>so'm/oy</small></div><a class="btn g sm" href="?kurs=ks#royxat">Yozilish</a></div></article>
+        <article class="card"><span class="age">BOLALAR</span><h3>Kids program</h3><p>Zamonaviy kasblar bilan o'yin va loyihalar orqali tanishuv.</p><div class="pr"><div><b>400 000</b> <small>so'm/oy</small></div><a class="btn g sm" href="?kurs=kids#royxat">Yozilish</a></div></article>
+        <article class="card pv" style="border-color:#5a2a14"><span class="age">KATTALAR VA 12–15 YOSH · 4 OY</span><h3>Prompt injiniring va Vibe coding</h3><p>AI bilan ishlash, kod yozmasdan sayt va Telegram bot qurish. Kattalar va bolalar alohida guruhda.</p>
+          <div class="two"><div><span class="mono">KATTALAR</span><div><b>600 000</b> <small>so'm/oy</small></div><a class="btn p sm" href="?kurs=pv-katta#royxat">Yozilish</a></div><div><span class="mono">12–15 YOSH</span><div><b>400 000</b> <small>so'm/oy</small></div><a class="btn g sm" href="?kurs=pv-kichik#royxat">Yozilish</a></div></div></article>
+      </div>
+      <div class="card slots"><div><b>Haftada 3 kun · 2 soatdan</b><p class="note">To'lov markazda · Yuksak ta'lim, Marg'ilon</p></div><div class="s"><span>08:00–10:00</span><span>10:00–12:00</span><span>13:00–15:00</span><span>15:00–17:00</span></div></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.pg{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.pj{overflow:hidden;text-decoration:none;display:flex;flex-direction:column;transition:transform .2s,border-color .2s}
+.pj:hover{transform:translateY(-3px);border-color:#5a2a14}
+.pj .sh{position:relative;aspect-ratio:2/1;overflow:hidden;border-bottom:1px solid var(--line)}
+.pj .sh img{width:100%;height:100%;object-fit:cover;object-position:top}
+.pj .u{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;align-items:center;padding:6px 10px;border-radius:9px;background:rgba(0,0,0,.8);color:#fff;font:600 12px var(--mono)}
+.pj .u i{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.pj .b{padding:20px 22px 22px;display:grid;gap:6px}
+.pj h3{font-size:22px}.pj p{color:var(--mut);font-size:15px}
+.pnote{margin-top:24px;text-align:center;color:var(--mut)}.pnote b{color:var(--ink)}
+@media(max-width:760px){.pg{grid-template-columns:1fr}}
+</style>
+<section class="band" id="loyihalar">
+  <div class="wrap">
+    <div class="head c"><span class="eb"><i></i>ISBOT</span><h2>Gapirmayman — <span class="it">ko'rsataman</span></h2><p>Bu loyihalarni AI yordamida o'zim qurganman va hammasi hozir ishlab turibdi. Bosing va sinab ko'ring.</p></div>
+    <div class="pg">
+      <a class="card pj" href="https://vectortalim.uz/"><div class="sh"><img src="img/loyiha-vector.webp" alt="Vector ta'lim sayti" loading="lazy"><span class="u"><i></i>vectortalim.uz</span></div><div class="b"><h3>Vector ta'lim</h3><p>Bolalar uchun onlayn ta'lim platformasi: kurslar, sertifikatlar va mukofotlar.</p></div></a>
+      <a class="card pj" href="https://nevra.uz/"><div class="sh"><img src="img/loyiha-nevra.webp" alt="Nevra sayti" loading="lazy"><span class="u"><i></i>nevra.uz</span></div><div class="b"><h3>Nevra</h3><p>O'zbekcha matnni tabiiy ovozga aylantiradigan sun'iy intellekt.</p></div></a>
+      <a class="card pj" href="https://oldiberdi.uz/"><div class="sh"><img src="img/loyiha-oldiberdi.webp" alt="Oldi-Berdi sayti" loading="lazy"><span class="u"><i></i>oldiberdi.uz</span></div><div class="b"><h3>Oldi-Berdi</h3><p>Qarz va nasiya daftari: telefon, kompyuter va brauzerda bir xil ma'lumot.</p></div></a>
+      <a class="card pj" href="https://xusniddin-del.github.io/Kitobim-baza/"><div class="sh"><img src="img/loyiha-kitobim.webp" alt="Kitobim sayti" loading="lazy"><span class="u"><i></i>kitobim</span></div><div class="b"><h3>Kitobim</h3><p>Kitobxon kundaligi: o'qilgan betlar, kunlik reja va kitobxonlar davrasi.</p></div></a>
+    </div>
+    <p class="pnote">Kursda aynan shu usulni o'rgataman. <b>Bu sayt ham AI yordamida qurilgan.</b></p>
+  </div>
+</section>
+
+<style>
+.met{display:grid;grid-template-columns:.85fr 1.15fr;gap:clamp(20px,3vw,40px);align-items:start}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.steps button{transition:background .3s,border-color .3s;width:100%;text-align:left;display:grid;grid-template-columns:48px 1fr;gap:12px;align-items:start;padding:16px 18px;border-radius:14px;border:1px solid transparent;background:none;color:var(--ink);font:inherit;cursor:pointer}
+.steps button[aria-pressed=true]{background:var(--card);border-color:var(--line);box-shadow:inset 0 -2px 0 var(--or)}
+.steps em{font:700 italic 24px/1.2 var(--ser);color:var(--mut)}
+.steps button[aria-pressed=true] em{color:var(--or)}
+.steps b{display:block;font-size:18px}.steps span{color:var(--mut);font-size:15px}
+.cab{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--card);box-shadow:var(--sh)}
+.cab .tb{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.cab .tb i{width:10px;height:10px;border-radius:50%;background:#333}
+.cab .tb span{margin-left:8px;padding:5px 12px;border-radius:8px;background:var(--bg);font:600 12px var(--mono);color:var(--mut)}
+.cab .in{display:grid;grid-template-columns:150px 1fr;min-height:360px}
+.cab .sd{background:#0d0d0f;border-right:1px solid var(--line);padding:14px 10px;display:grid;gap:4px;align-content:start;font-size:13px}
+.cab .sd b{font:700 14px var(--mono);margin-bottom:8px}.cab .sd b span{color:var(--or)}
+.cab .sd div{padding:8px 10px;border-radius:8px;color:var(--mut)}
+.cab .sd .a{background:var(--or);color:#fff}
+.cab .mn{padding:16px;display:grid;gap:12px;align-content:start;background:#f4f2ee;color:#141414}
+.cab .vid{position:relative;border-radius:12px;overflow:hidden;aspect-ratio:16/8.5;background:#000}
+.cab .vid img{width:100%;height:100%;object-fit:cover;opacity:.85}
+.cab .vid::after{content:"▶";position:absolute;inset:0;margin:auto;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.92);color:#111;display:grid;place-items:center;font-size:20px;padding-left:4px}
+.cab .vt{font-weight:700;font-size:17px}.cab .vs{font:600 11px var(--mono);color:#b5410f;letter-spacing:.04em}
+.cab .pb{height:5px;border-radius:5px;background:#e3ded6}.cab .pb i{display:block;width:38%;height:100%;border-radius:5px;background:var(--or)}
+.cab .ch{display:flex;flex-wrap:wrap;gap:6px}
+.cab .ch span{padding:7px 11px;border-radius:9px;background:#fff;border:1px solid #e3ded6;font-size:12px;font-weight:600;transition:all .2s}
+.cab .ch span.on{background:var(--or);border-color:var(--or);color:#fff}
+@media(max-width:900px){.met{grid-template-columns:1fr}}
+@media(max-width:520px){.cab .in{grid-template-columns:1fr}.cab .sd{display:none}}
+</style>
+<section class="band alt">
+  <div class="wrap">
+    <div class="head c"><span class="eb"><i></i>METOD</span><h2>Tomosha emas — <span class="it">amaliyot</span></h2><p>Har bir darsda nimadir yasaysiz. Bosqichni bosing — kabinetda qanday ko'rinishini ko'rasiz.</p></div>
+    <div class="met">
+      <ol class="steps" id="steps">
+        <li><button aria-pressed="true" data-s="0"><em>01</em><div><b>Video dars</b><span>Jonli qurish bilan, slaydsiz.</span></div></button></li>
+        <li><button aria-pressed="false" data-s="1"><em>02</em><div><b>Pauza va amaliyot</b><span>Promptni nusxalab, o'zingiz qurasiz.</span></div></button></li>
+        <li><button aria-pressed="false" data-s="2"><em>03</em><div><b>Uy vazifa</b><span>Bot orqali topshirasiz.</span></div></button></li>
+        <li><button aria-pressed="false" data-s="3"><em>04</em><div><b>Fidbek</b><span>Vazifangizni o'zim ko'rib chiqaman.</span></div></button></li>
+        <li><button aria-pressed="false" data-s="4"><em>05</em><div><b>Jonli efirlar</b><span>Klubda oyiga 4 ta, yozuvi qoladi.</span></div></button></li>
+      </ol>
+      <div class="cab" aria-label="Kabinet ko'rinishi">
+        <div class="tb"><i></i><i></i><i></i><span>xusniddintech.uz/kabinet</span></div>
+        <div class="in">
+          <div class="sd"><b>x<span>tech</span></b><div class="a">Darslar</div><div>Vazifalar</div><div>Efirlar</div><div>Resurslar</div><div>Profil</div></div>
+          <div class="mn">
+            <div class="vid"><img src="img/xusniddin-2.webp" alt="" loading="lazy"></div>
+            <div><div class="vs">VIBE CODING · 2-DARS · 18 DAQIQA</div><div class="vt">AI bilan birinchi saytingiz</div></div>
+            <div class="pb"><i></i></div>
+            <div class="ch" id="chips"><span class="on">▶ Video</span><span>⏸ Amaliyot</span><span>📝 Uy vazifa</span><span>💬 Fidbek</span><span>● Efir</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="note" style="text-align:center;margin-top:18px">Kabinet ko'rinishi — 28-dekabrda ochiladi</p>
+  </div>
+</section>
+
+<style>
+.men{display:grid;grid-template-columns:.8fr 1.2fr;overflow:hidden}
+.men .ph{background:#c21f04;min-height:420px}
+.men .ph img{width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.men .bd{padding:clamp(24px,4vw,52px)}
+.tl{list-style:none;margin:24px 0 0;padding:0}
+.tl li{display:grid;grid-template-columns:120px 1fr;gap:18px;padding:14px 0;border-top:1px solid var(--line)}
+.tl .y{font:700 italic 19px/1.3 var(--ser);color:var(--mut)}
+.tl li.now .y{color:var(--or)}
+.tl b{display:block}.tl p{color:var(--mut);font-size:15px}
+.cert{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:28px}
+.cert figure{margin:0;border-radius:12px;overflow:hidden;background:#fff;aspect-ratio:1.45;border:1px solid var(--line)}
+.cert img{width:100%;height:100%;object-fit:contain}
+.cert figcaption{font-size:13px;color:var(--mut);margin-top:6px}
+@media(max-width:900px){.men{grid-template-columns:1fr}.men .ph{min-height:0;aspect-ratio:16/11}}
+@media(max-width:520px){.tl li{grid-template-columns:1fr;gap:2px}.cert{grid-template-columns:1fr}}
+</style>
+<section class="band" id="men">
+  <div class="wrap">
+    <div class="card men">
+      <div class="ph"><img src="img/xusniddin.webp" alt="Xusniddin Sharofiddinov" loading="lazy"></div>
+      <div class="bd">
+        <span class="eb"><i></i>USTOZ</span>
+        <h2 style="margin-top:16px">8 yillik yo'l — <span class="it">bitta maqsad</span></h2>
+        <ol class="tl">
+          <li><span class="y">2018</span><div><b>Boshlanish</b><p>Maktab va kurslarda IT'ni o'rgandim.</p></div></li>
+          <li><span class="y">2019–2020</span><div><b>Dizayn ta'limi</b><p>Raqamli Texnologiyalar Markazi, Marg'ilon — grafik dizayn va UI/UX.</p></div></li>
+          <li><span class="y">2020–2024</span><div><b>Dizayner</b><p>Reklama markazlarida va Tadris ta'lim markazida ishladim.</p></div></li>
+          <li><span class="y">2025–2026</span><div><b>Dasturlash va AI</b><p>Najot Ta'lim va IT Parkda o'qidim.</p></div></li>
+          <li><span class="y">2025 — hozir</span><div><b>Yuksak ta'lim — CEO menejer</b><p>Dars beraman va markazni boshqaraman.</p></div></li>
+          <li class="now"><span class="y">Hozir</span><div><b>Vector asoschisi · IT Park rezidenti</b><p>IDU (Buyuk Britaniya), kiberxavfsizlik yo'nalishi talabasi.</p></div></li>
+        </ol>
+        <div class="cert">
+          <div><figure><img src="img/sert-itpark.webp" alt="IT Park rezidenti guvohnomasi" loading="lazy"></figure><figcaption>IT Park rezidenti · 2026</figcaption></div>
+          <div><figure><img src="img/sert-ustozai.webp" alt="Ustoz AI sertifikati" loading="lazy"></figure><figcaption>Ustoz AI — Web design</figcaption></div>
+          <div><figure><img src="img/sert-debocha.webp" alt="Debocha sertifikati" loading="lazy"></figure><figcaption>Debocha — Idea to MVP</figcaption></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.mq{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.mq .tr{display:flex;gap:14px;width:max-content;animation:mq 70s linear infinite}
+.mq:hover .tr{animation-play-state:paused}
+.mq figure{flex:0 0 340px;margin:0;border-radius:16px;overflow:hidden;aspect-ratio:4/3;background:var(--card);border:1px solid var(--line)}
+.mq img{width:100%;height:100%;object-fit:cover}
+@keyframes mq{to{transform:translateX(calc(-50% - 7px))}}
+@media(max-width:600px){.mq figure{flex-basis:260px}}
+@media (prefers-reduced-motion:reduce){.mq{overflow-x:auto}}
+</style>
+<section class="band alt" style="padding-top:clamp(56px,7vw,96px)">
+  <div class="wrap">
+    <div class="head c"><span class="eb"><i></i>O'QUVCHILAR</span><h2>O'quvchilarim bilan — <span class="it">haqiqiy lahzalar</span></h2><p>Darslar va sertifikat topshirish. O'quvchilar fikrlari tez orada shu yerda.</p></div>
+  </div>
+  <div class="mq" aria-label="O'quvchilar suratlari"><div class="tr" id="rail"></div></div>
+</section>
+
+<style>
+.klub{position:relative;overflow:hidden;border-radius:26px;padding:clamp(28px,5vw,60px);background:radial-gradient(70% 90% at 90% 100%,rgba(255,87,34,.35),transparent 60%),#121214;border:1px solid #3a1d10;display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(24px,4vw,56px);align-items:center}
+.klub .old{font:700 22px var(--mono);color:var(--mut);text-decoration:line-through}
+.klub .new{font:700 italic clamp(64px,9vw,110px)/.9 var(--ser);color:var(--or)}
+.klub .new small{font:600 18px var(--body);color:var(--ink);font-style:normal}
+.klub ul{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:10px;color:#d6d3cf}
+.klub li::before{content:"●";color:var(--or);margin-right:10px;font-size:10px;vertical-align:middle}
+.ef{display:grid;gap:10px}
+.ef div{display:flex;gap:14px;align-items:center;padding:14px 16px;border-radius:14px;background:rgba(0,0,0,.45);border:1px solid var(--line)}
+.ef em{font:700 italic 26px/1 var(--ser);color:var(--or);width:28px}
+.ef b{display:block}.ef span{color:var(--mut);font-size:14px}
+@media(max-width:860px){.klub{grid-template-columns:1fr}}
+</style>
+<section class="band" id="klub">
+  <div class="wrap">
+    <div class="klub">
+      <div>
+        <span class="eb"><i></i>AI KLUB</span>
+        <h2 style="margin:16px 0 20px">Hamma kurs — <span class="it">bitta obunada</span></h2>
+        <div class="mono">UCHALA KURS ALOHIDA OLINSA</div><div class="old">2 097 000 SO'M</div>
+        <div class="mono" style="margin-top:14px">KLUBDA</div><div class="new">99 000 <small>so'm/oy</small></div>
+        <ul><li>Barcha onlayn kurslar ochiq</li><li>Oyiga 4 ta jonli efir, yozuvi qoladi</li><li>28-dekabrdan qabul</li></ul>
+        <a class="btn p" style="margin-top:26px" href="klub/">Klubga qo'shilish →</a>
+      </div>
+      <div class="ef">
+        <span class="mono">HAR OY EFIRLARDA</span>
+        <div><em>1</em><span><b>AI bilan ishlash</b>Yangi vositalar va ularning amaliyoti</span></div>
+        <div><em>2</em><span><b>Dasturlash</b>AI yordamida sayt, bot va ilova</span></div>
+        <div><em>3</em><span><b>Dasturlarni boshqarish</b>AI'ga ish topshirish va tekshirish</span></div>
+        <div><em>4</em><span><b>Avtomatlashtirish</b>Takroriy ishlarni o'zi bajaradigan qilish</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.regw{display:grid;grid-template-columns:.9fr 1.1fr;gap:clamp(24px,4vw,56px);align-items:start}
+.rs{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:18px}
+.rs li{display:grid;grid-template-columns:44px 1fr;gap:14px}
+.rs em{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--orsoft);color:var(--or);font:700 italic 22px var(--ser)}
+.rs b{display:block}.rs p{color:var(--mut);font-size:15px}
+.regw .card{padding:clamp(20px,3vw,32px)}
+@media(max-width:860px){.regw{grid-template-columns:1fr}}
+</style>
+<section class="band alt" id="royxat">
+  <div class="wrap regw">
+    <div>
+      <div class="head" style="margin-bottom:0"><span class="eb"><i></i>RO'YXATDAN O'TISH</span><h2>1 daqiqada <span class="it">joy band qiling</span></h2><p>Arizangiz menga Telegram orqali keladi, tez orada bog'lanamiz.</p></div>
+      <ol class="rs">
+        <li><em>1</em><div><b>Formani to'ldiring</b><p>Ism, telefon, yosh va kurs.</p></div></li>
+        <li><em>2</em><div><b>Botga o'ting</b><p>@Xusniddintech_bot orqali xabar va eslatmalar.</p></div></li>
+        <li><em>3</em><div><b>Darsni boshlang</b><p>Oflaynda markazga kelasiz, onlaynda kabinet ochiladi.</p></div></li>
+      </ol>
+    </div>
+    <form class="card form" id="reg" data-default="onlayn" novalidate>
+      <div class="fields form">
+        <div class="seg" role="group" aria-label="Format"><button type="button" data-fmt="onlayn">Onlayn</button><button type="button" data-fmt="oflayn">Oflayn · Marg'ilon</button></div>
+        <div class="row2">
+          <label>Ism va familiya<input id="ism" autocomplete="name" placeholder="Masalan: Aziz Karimov"></label>
+          <label>Yosh<input id="yosh" type="number" inputmode="numeric" min="6" max="90" placeholder="18"></label>
+        </div>
+        <label>Telefon raqam<div style="display:flex;gap:8px;align-items:center"><span class="nowrap" style="font-weight:700">+998</span><input id="tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="90 123 45 67"></div></label>
+        <label id="otaBox" hidden>Ota-onangizning telefoni<div style="display:flex;gap:8px;align-items:center"><span class="nowrap" style="font-weight:700">+998</span><input id="ota" type="tel" inputmode="tel" placeholder="90 123 45 67"></div></label>
+        <label>Kurs<select id="kurs"></select></label>
+        <label id="vaqtBox">Qulay dars vaqti<select id="vaqt"></select></label>
+        <p class="warn" id="ageWarn" hidden>Onlayn kurslar 15 yoshdan. Bolalar uchun Marg'ilonda oflayn kurslarimiz bor.</p>
+        <p class="warn" id="err" hidden role="alert"></p>
+        <button class="btn p" type="submit">Ariza yuborish →</button>
+        <p class="note">Ma'lumotlaringiz faqat siz bilan bog'lanish uchun ishlatiladi.</p>
+      </div>
+      <div class="done" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m7 12 3.5 3.5L17 9"/></svg>
+        <h3 style="font-size:24px">Rahmat, <span data-name></span>!</h3>
+        <p class="mut">Arizangiz qabul qilindi. Endi botga o'ting — barcha xabarlar shu yerda keladi.</p>
+        <p class="warn" data-off>Sayt hali botga ulanmagan. Iltimos, botga o'tib, arizangizni o'sha yerda qoldiring.</p>
+        <a class="btn p" href="https://t.me/Xusniddintech_bot">Botga o'tish →</a>
+      </div>
+    </form>
+  </div>
+</section>
+
+<style>
+.loc{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}
+.loc .card{padding:clamp(22px,3vw,32px)}
+.map{position:relative;overflow:hidden;min-height:300px;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;background:linear-gradient(transparent 30%,rgba(10,10,11,.9)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Cg stroke='%23ffffff' stroke-opacity='.08' fill='none'%3E%3Cpath d='M0 70h600M0 160h600M0 250h600M90 0v340M240 0v340M420 0v340'/%3E%3Cpath d='M0 300 600 40' stroke-width='14' stroke-opacity='.06'/%3E%3C/g%3E%3Ccircle cx='520' cy='70' r='46' fill='%23ff5722' fill-opacity='.18'/%3E%3Ccircle cx='520' cy='70' r='14' fill='%23ff5722'/%3E%3C/svg%3E") center/cover,var(--card)}
+.map b{font-size:clamp(20px,2.2vw,24px)}
+.ph3{display:grid}
+.ph3 div{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:15px 0;border-top:1px solid var(--line)}
+.ph3 a{font:700 16px var(--mono);text-decoration:none;white-space:nowrap}.ph3 a:hover{color:var(--or)}
+@media(max-width:860px){.loc{grid-template-columns:1fr}}
+</style>
+<section class="band" id="manzil">
+  <div class="wrap">
+    <div class="head"><span class="eb"><i></i>OFLAYN MARKAZ</span><h2>Yuksak ta'lim, <span class="it">Marg'ilon</span></h2></div>
+    <div class="loc">
+      <div class="card map">
+        <span class="mono" style="color:var(--or2)">MO'LJAL</span>
+        <b>Davlat xizmatlari orqasida, Yuksak ta'lim markazi, 2-qavat</b>
+        <p class="mut">Marg'ilon shahar, Yorqin MFY, Burxoniddin Marg'ilon ko'chasi, 149-uy</p>
+        <a class="btn p" style="width:max-content" href="https://maps.google.com/maps?q=40.47737732627161,71.7199331138962">Xaritada ochish →</a>
+      </div>
+      <div class="card">
+        <span class="mono">BOG'LANISH</span>
+        <div class="ph3" style="margin-top:12px">
+          <div><span class="mut">Markaz</span><a href="tel:+998908410220">+998 90 841 02 20</a></div>
+          <div><span class="mut">Xusniddin Sharofiddinov</span><a href="tel:+998908324436">+998 90 832 44 36</a></div>
+          <div><span class="mut">Yordamchi ustoz</span><a href="tel:+998910476552">+998 91 047 65 52</a></div>
+        </div>
+        <p class="note" style="margin-top:8px">Haftada 3 kun · 08:00–17:00</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap faqw">
+    <div>
+      <span class="eb"><i></i>SAVOLLAR</span>
+      <h2 style="margin-top:16px">Ko'p so'raladigan <span class="it">savollar</span></h2>
+      <p class="mut" style="margin-top:14px">Javob topilmasa — Telegram'da yozing, o'zim javob beraman.</p>
+      <div class="card ask"><img src="img/xusniddin.webp" alt=""><div><b>Xusniddin Sharofiddinov</b><br><small class="mut">Telegram: @mot_075</small></div><a class="btn g sm" href="https://t.me/mot_075">Yozish</a></div>
+    </div>
+    <div class="faq">
+      <details open><summary>Kompyuterni umuman bilmasam ham bo'ladimi?</summary><p>Ha. Kompyuter savodxonligi kursi aynan noldan boshlaydiganlar uchun. Prompt injiniring va vibe coding uchun ham dasturlash bilish shart emas.</p></details>
+      <details><summary>Oflayn va onlayn kursning farqi nima?</summary><p>Oflaynda Marg'ilondagi markazda haftada 3 kun jonli dars bo'ladi, to'lov oyma-oy markazda. Onlaynda video darslarni istalgan joydan ko'rasiz, to'lov onlayn.</p></details>
+      <details><summary>Onlayn kurslarga necha yoshdan qabul qilinadi?</summary><p>15 yoshdan. Bolalar uchun Marg'ilonda Kids program va 12–15 yoshlilar guruhi bor.</p></details>
+      <details><summary>Klub va bitta kursning farqi nima?</summary><p>Bitta kurs 699 000 so'm, bir marta to'lanadi va faqat shu kurs ochiladi. Klub oyiga 99 000 so'm — barcha onlayn kurslar va oyiga 4 ta jonli efir.</p></details>
+      <details><summary>Onlayn kurs qachon boshlanadi?</summary><p>Birinchi guruh 28-dekabrdan. Ro'yxatdan o'ting — boshlanishidan oldin botga xabar keladi.</p></details>
+      <details><summary>To'lov qanday qilinadi?</summary><p>Oflayn kurslar uchun — markazda. Onlayn kurslar uchun ro'yxatdan o'tgach bot orqali to'lov tartibini yuboramiz. Click va Payme tez orada saytda ham bo'ladi.</p></details>
+    </div>
+  </div>
+</section>
+
+<style>
+.last{text-align:center;display:grid;gap:18px;justify-items:center}
+.last h2{font-size:clamp(36px,6vw,72px)}
+.last .cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+</style>
+<section class="band">
+  <div class="wrap last">
+    <span class="eb"><i></i>KEYINGI QADAM</span>
+    <h2>Birinchi qadamni <span class="it">bugun</span> qo'ying</h2>
+    <p class="mut" style="max-width:560px">3 ta savolga javob bering — sizga mos kursni aytamiz.</p>
+    <div class="cta"><a class="btn p" href="#" data-quiz>Menga mos kursni aniqlash →</a><a class="btn g" href="#kurslar">Kurslarni ko'rish</a></div>
+    <p class="note">Oflayn — 350 000 so'mdan/oy · Onlayn kurs — 699 000 so'm · Klub — 99 000 so'm/oy</p>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="grid">
+      <div>
+        <a class="logo" href="#"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h4l6 9-6 9H7l6-9z"/></svg>xusniddin<span>tech</span></a>
+        <p class="mut" style="margin-top:14px;font-size:15px">Kompyuter savodxonligi, prompt injiniring va vibe coding. Marg'ilonda oflayn, butun O'zbekiston bo'ylab onlayn.</p>
+        <div class="soc">
+          <a href="https://t.me/xusniddintech" aria-label="Telegram"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3 18.7 19.5c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.2l-4.8-1.5c-1-.3-1.1-1 .2-1.5l18.9-7.3c.9-.3 1.6.2 1.4 1.4z"/></svg></a>
+          <a href="https://www.instagram.com/xusniddintech/" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></a>
+          <a href="https://www.youtube.com/channel/UCI5rBFiuIDoHfZ2j5u_O-Ew" aria-label="YouTube"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15.1V8.9l5.8 3.1z"/></svg></a>
+        </div>
+      </div>
+      <div><h4>KURSLAR</h4><ul><li><a href="onlinekurslar/#on-vibe">Vibe coding</a></li><li><a href="onlinekurslar/#on-prompt">Prompt injiniring</a></li><li><a href="onlinekurslar/#on-ks">Kompyuter savodxonligi</a></li><li><a href="#" data-quiz>Qaysi kurs mos? — test</a></li></ul></div>
+      <div><h4>PLATFORMA</h4><ul><li><a href="klub/">Klub</a></li><li><a href="#efir">Bepul efir</a></li><li><a href="#loyihalar">Loyihalar</a></li><li><a href="#manzil">Oflayn markaz</a></li></ul></div>
+      <div class="card tgbox"><span class="ic" style="color:#2aa3ef"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3 18.7 19.5c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.2l-4.8-1.5c-1-.3-1.1-1 .2-1.5l18.9-7.3c.9-.3 1.6.2 1.4 1.4z"/></svg></span><b>Telegram kanal · @xusniddintech</b><p class="mut" style="font-size:14px">Efirlar, yangi darslar va foydali AI usullari birinchi shu yerda.</p><a class="btn p sm" style="width:max-content" href="https://t.me/xusniddintech">Obuna bo'lish →</a></div>
+    </div>
+    <div class="word" aria-hidden="true">xusniddintech</div>
+    <div class="copy"><span>© 2026 Xusniddin Tech · Marg'ilon</span><span>+998 90 841 02 20 · @Xusniddintech_bot</span></div>
+  </div>
+</footer>
+
+<div class="dock"><img src="img/xusniddin.webp" alt=""><div><b>Qaysi kurs sizga mos? 3 ta savol</b><small>xusniddintech.uz</small></div><a class="btn p sm" href="#" data-quiz>Aniqlash →</a></div>
+
+<script src="app.js"></script>
+<script>
+{
+  const ph = Array.from({ length: 15 }, (_, i) => `<figure><img src="img/oquvchi-${i + 1}.webp" alt="O'quvchilar bilan surat ${i + 1}"></figure>`).join("");
+  document.getElementById("rail").innerHTML = ph + ph.replace(/alt="[^"]*"/g, 'alt="" aria-hidden="true"');
+  const now = new Date(), t = new Date(now.getFullYear(), 11, 15);
+  const days = Math.ceil((t - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+  document.getElementById("cd").textContent = days > 0 ? days + " KUN QOLDI" : days === 0 ? "BUGUN" : "";
+  const chips = document.querySelectorAll("#chips span"), sb = document.querySelectorAll("#steps button");
+  let cur = 0, timer;
+  const show = n => {
+    cur = n;
+    sb.forEach((x, i) => x.setAttribute("aria-pressed", i === n));
+    chips.forEach((c, i) => c.classList.toggle("on", i === n));
+  };
+  const auto = () => { clearInterval(timer); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) timer = setInterval(() => show((cur + 1) % sb.length), 3200); };
+  sb.forEach((b, i) => b.addEventListener("click", () => { show(i); auto(); }));
+  auto();
+}
+</script>
+</body>
+</html>
