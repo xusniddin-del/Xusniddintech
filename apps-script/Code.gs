@@ -17,6 +17,8 @@
  *    Berilgan /exec manzilini Script Properties ga WEBAPP_URL deb qo'shing.
  * 6. Funksiya: setWebhook → Run. Bot endi shu skriptga ulandi.
  * 7. /exec manzilini saytdagi config.js faylidagi API ga yozing.
+ * 8. Tez javob uchun Cloudflare Worker (worker/telegram-proxy.js ichidagi ko'rsatma):
+ *    WORKER_URL va WH_SECRET ni qo'shib, setWebhook ni qayta Run qiling.
  * Kodni o'zgartirsangiz: Deploy → Manage deployments → ✎ → Version: New version → Deploy (URL o'zgarmaydi).
  */
 
@@ -95,6 +97,7 @@ function doPost(e) {
   let d = {};
   try { d = JSON.parse(e.postData.contents || "{}"); } catch (x) { return out({ ok: false }); }
   if (d.update_id !== undefined) {
+    if (prop("WH_SECRET") && (e.parameter || {}).k !== prop("WH_SECRET")) return out({ ok: false });
     const c = CacheService.getScriptCache(), k = "u" + d.update_id;
     if (!c.get(k)) { c.put(k, "1", 21600); try { bot(d); } catch (x) { console.error(x); } }
     return out({ ok: true });
@@ -363,7 +366,8 @@ function setup() {
   });
 }
 function setWebhook() {
-  const r = tg("setWebhook", { url: prop("WEBAPP_URL"), allowed_updates: ["message", "callback_query"], drop_pending_updates: true });
+  const url = prop("WORKER_URL") || prop("WEBAPP_URL");
+  const r = tg("setWebhook", Object.assign({ url: url, allowed_updates: ["message", "callback_query"], drop_pending_updates: true }, prop("WH_SECRET") ? { secret_token: prop("WH_SECRET") } : {}));
   tg("setMyCommands", { commands: [{ command: "start", description: "Boshlash" }, { command: "kabinet", description: "Kabinet" }, { command: "tolov", description: "To'lov qilish" }, { command: "obuna", description: "Obunam" }] });
   console.log(JSON.stringify(r));
 }
