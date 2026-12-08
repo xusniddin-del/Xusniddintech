@@ -1,7 +1,7 @@
 /* Xusniddin Tech — umumiy skript */
 const CONFIG = {
   APPS_SCRIPT_URL: (window.XT_CONFIG || {}).API || "",
-  BOT: (window.XT_CONFIG || {}).BOT || "Xusniddintech_bot"
+  BOT: (window.XT_CONFIG || {}).BOT || "xusniddintechbot"
 };
 
 const COURSES = {

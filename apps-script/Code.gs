@@ -4,7 +4,7 @@
  *
  * O'RNATISH (bir marta, ~10 daqiqa):
  * 1. @BotFather → /newbot → platforma uchun YANGI bot oching (masalan @xusniddintech_kabinet_bot).
- *    Eski @Xusniddintech_bot ga tegmang — u o'z ishini qilaversin.
+ *    Eski @xusniddintechbot ga tegmang — u o'z ishini qilaversin.
  * 2. sheets.new → yangi jadval → Kengaytmalar → Apps Script → shu kodni to'liq qo'ying → Saqlash.
  * 3. ⚙ Loyiha sozlamalari → Script Properties:
  *      BOT_TOKEN  = yangi botning tokeni
