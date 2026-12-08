@@ -168,6 +168,10 @@ function api(d) {
     return { ok: true, st: "ok", token: token };
   }
 
+  if (a === "sertTekshir") {
+    const c = rows("Sertifikatlar").find(x => x.id === clean(d.id, 20).toUpperCase());
+    return c ? { ok: true, ism: c.ism, kurs: c.kurs, sana: Utilities.formatDate(new Date(c.sana), TZ, "dd.MM.yyyy"), id: c.id } : { ok: false };
+  }
   const u = me(d.token);
   if (!u) return { ok: false, auth: false };
 
@@ -473,24 +477,36 @@ function sertSend(c) {
     payload: { chat_id: String(c.tg_id), parse_mode: "HTML", caption: "🎓 <b>Tabriklaymiz, " + esc(String(c.ism).split(" ")[0]) + "!</b>\n«" + esc(c.kurs) + "» kursini to'liq tugatdingiz.\nSertifikat № " + c.id, document: sertPdf(c) } });
   return r.getResponseCode() === 200;
 }
+/* Sertifikat: Google Slides orqali (fon rasmi saytda: img/sert-bg.jpg), keyin PDF. Koordinatalar 720×405 pt sahifada. */
 function sertPdf(c) {
-  /* Oddiy jadvalli tuzilma — Google'ning HTML→PDF o'giruvchisida barqaror chiqadi (A4, tik) */
-  const OY = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"], d = new Date(c.sana);
-  const sana = d.getDate() + "-" + OY[d.getMonth()] + ", " + d.getFullYear() + "-yil", OR = "#f0531c";
-  const html = '<html><head><meta charset="utf-8"></head><body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;color:#151515">' +
-    '<table width="100%" cellpadding="0" cellspacing="0" style="border:3px solid ' + OR + '"><tr><td style="background:' + OR + ';height:14px;font-size:1px">&nbsp;</td></tr><tr><td style="padding:46px 50px 40px">' +
-    '<table width="100%" cellpadding="0" cellspacing="0"><tr><td style="font-size:22px;font-weight:bold">&#10095; xusniddin<span style="color:' + OR + '">tech</span></td><td align="right" style="font-size:12px;color:#777">№ ' + esc(c.id) + '</td></tr></table>' +
-    '<p style="margin:140px 0 0;font-size:13px;letter-spacing:6px;color:' + OR + ';font-weight:bold">SERTIFIKAT</p>' +
-    '<p style="margin:10px 0 0;font-size:40px;font-weight:bold;line-height:1.1">Kursni muvaffaqiyatli<br>tugatgani uchun</p>' +
-    '<p style="margin:60px 0 8px;font-size:15px;color:#666">Ushbu sertifikat beriladi:</p>' +
-    '<p style="margin:0;font-size:36px;font-weight:bold;padding-bottom:12px;border-bottom:2px solid #151515">' + esc(c.ism) + '</p>' +
-    '<p style="margin:40px 0 6px;font-size:15px;color:#666">Onlayn kurs</p>' +
-    '<p style="margin:0;font-size:26px;font-weight:bold;color:' + OR + '">' + esc(c.kurs) + '</p>' +
-    '<p style="margin:26px 0 0;font-size:14px;color:#555;line-height:1.6">Barcha video darslarni ko\'rib chiqdi va amaliy topshiriqlarni bajardi.<br>Xusniddin Tech onlayn ta\'lim platformasi, Marg\'ilon.</p>' +
-    '<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:230px"><tr><td valign="bottom"><p style="margin:0;font-size:12px;color:#777">Berilgan sana</p><p style="margin:4px 0 0;font-size:16px;font-weight:bold">' + sana + '</p></td>' +
-    '<td align="right" valign="bottom"><p style="margin:0;font-size:20px;font-style:italic;font-weight:bold;font-family:Georgia,serif">Xusniddin Sharofiddinov</p><p style="margin:6px 0 0;font-size:12px;color:#777;border-top:1px solid #999;padding-top:6px">Mentor, Xusniddin Tech asoschisi</p></td></tr></table>' +
-    '</td></tr><tr><td style="background:#151515;height:10px;font-size:1px">&nbsp;</td></tr></table></body></html>';
-  return Utilities.newBlob(html, "text/html", "s.html").getAs("application/pdf").setName("Sertifikat-" + c.id + ".pdf");
+  const site = (prop("SAYT") || "https://xusniddintech.uz").replace(/\/$/, "");
+  const pres = SlidesApp.create("Sertifikat " + c.id), id = pres.getId();
+  try {
+    const sl = pres.getSlides()[0]; sl.getPageElements().forEach(e => e.remove());
+    const k = pres.getPageWidth() / 720;
+    try { sl.getBackground().setPictureFill(UrlFetchApp.fetch(site + "/img/sert-bg.jpg").getBlob()); } catch (x) { console.error("fon", x); }
+    const T = (txt, x, y, w, size, weight, color, right) => {
+      const b = sl.insertTextBox(String(txt), (x - 7.2) * k, (y - 4) * k, (w + 14.4) * k, (size * 1.6 + 8) * k);
+      const st = b.getText().getTextStyle(); st.setFontSize(size * k).setForegroundColor(color || "#151515");
+      try { st.setFontFamilyAndWeight("Onest", weight || 400); } catch (x) { st.setFontFamily("Arial").setBold((weight || 400) >= 700); }
+      b.getText().getParagraphStyle().setParagraphAlignment(right ? SlidesApp.ParagraphAlignment.END : SlidesApp.ParagraphAlignment.START).setSpaceAbove(0).setSpaceBelow(0).setLineSpacing(100);
+      return b;
+    };
+    const ds = rows("Darslar").filter(d => d.kurs_id === c.kurs_id), min = ds.reduce((s2, d) => s2 + Number(d.daqiqa || 0), 0);
+    const dt = new Date(c.sana);
+    T("Xusniddin Tech bitiruvchisi " + dt.getFullYear(), 34, 131, 420, 19, 800, "#e2480f");
+    T(c.ism, 34, 180, 400, 17, 800);
+    T(c.kurs, 34, 222, 400, 17, 800);
+    T(ds.length + " dars" + (min ? ", " + (min >= 60 ? Math.floor(min / 60) + " soat " : "") + (min % 60 ? min % 60 + " daqiqa" : "") : "") + ".", 34, 249, 300, 9.5, 400, "#55534e");
+    T(Utilities.formatDate(dt, TZ, "dd.MM.yyyy"), 424, 349, 200, 7.5, 400, "#55534e", true);
+    T(c.id, 424, 363, 200, 9.5, 800, "#151515", true);
+    try {
+      const qr = UrlFetchApp.fetch("https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&data=" + encodeURIComponent(site + "/sertifikat/?id=" + c.id)).getBlob();
+      sl.insertImage(qr, 634 * k, 318 * k, 60 * k, 60 * k);
+    } catch (x) { console.error("qr", x); }
+    pres.saveAndClose();
+    return DriveApp.getFileById(id).getAs("application/pdf").setName("Sertifikat-" + c.id + ".pdf");
+  } finally { try { DriveApp.getFileById(id).setTrashed(true); } catch (x) {} }
 }
 /* Admin uchun sinov: Run → oxirgi sertifikatni o'zingizga yuboradi (yoki namunani) */
 function sertSinov() {

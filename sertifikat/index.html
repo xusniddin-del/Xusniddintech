@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sertifikatni tekshirish — Xusniddin Tech</title>
+<meta name="description" content="Xusniddin Tech sertifikatining haqiqiyligini raqami orqali tekshiring.">
+<meta name="theme-color" content="#f3f2ee">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600&family=Onest:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;display:grid;place-items:center;padding:20px;font:16px/1.55 Onest,system-ui,sans-serif;color:#151515;background:radial-gradient(50% 60% at 100% 0,rgba(240,83,28,.16),transparent 70%),linear-gradient(135deg,#f6f5f2,#ecebe7)}
+.box{width:min(520px,100%);background:#fff;border-radius:28px;padding:clamp(24px,5vw,40px);display:grid;gap:20px;box-shadow:0 30px 60px -30px rgba(0,0,0,.25)}
+.logo{display:flex;align-items:center;gap:10px;font:800 18px Onest;letter-spacing:-.02em;text-decoration:none;color:inherit}
+.logo i{width:28px;height:28px;border-radius:8px;background:#f0531c;display:grid;place-items:center}
+.logo i svg{width:12px;height:16px;color:#fff}.logo b{color:#f0531c}
+h1{font-size:clamp(26px,5vw,34px);line-height:1.1;letter-spacing:-.03em}
+p{color:#6b6964}
+form{display:flex;gap:8px;flex-wrap:wrap}
+input{flex:1 1 220px;min-height:50px;padding:0 16px;border-radius:14px;border:1px solid #e3e1db;font:600 16px "JetBrains Mono",monospace;text-transform:uppercase}
+input:focus{outline:3px solid #ff6a2e;outline-offset:1px}
+button{min-height:50px;padding:0 22px;border:0;border-radius:14px;background:linear-gradient(180deg,#ff6a2e,#f0531c);color:#fff;font:700 16px Onest;cursor:pointer;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.res{border-radius:20px;padding:22px;display:grid;gap:10px}
+.ok{background:#e1f2e7}.no{background:#fde7e4}
+.res .t{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px}
+.ok .t{color:#1f9d55}.no .t{color:#c63a2d}
+.res dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
+.res dt{color:#6b6964}.res dd{margin:0;font-weight:700}
+.spin{width:24px;height:24px;border:3px solid #e3e1db;border-top-color:#f0531c;border-radius:50%;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main class="box">
+  <a class="logo" href="../"><i><svg viewBox="0 0 16 22" fill="currentColor"><path d="M2 1h5l8 10-8 10H2l8-10z"/></svg></i>xusniddin<b style="margin-left:-10px">tech</b></a>
+  <div><h1>Sertifikatni tekshirish</h1><p style="margin-top:8px">Sertifikatdagi raqamni kiriting yoki QR kodni skanerlang.</p></div>
+  <form id="f"><input id="id" placeholder="XT-2612-A1B2" maxlength="20" autocomplete="off" required aria-label="Sertifikat raqami"><button>Tekshirish</button></form>
+  <div class="spin" id="sp" hidden></div>
+  <div id="r" aria-live="polite"></div>
+</main>
+<script src="../config.js"></script>
+<script>
+const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+async function check(id) {
+  id = id.trim().toUpperCase(); if (!id) return;
+  $("#r").innerHTML = ""; $("#sp").hidden = false;
+  let j = null;
+  try { const r = await fetch(window.XT_CONFIG.API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "sertTekshir", id }) }); j = await r.json(); } catch (e) {}
+  $("#sp").hidden = true;
+  $("#r").innerHTML = !j ? `<div class="res no"><div class="t">Ulanib bo'lmadi</div><p>Internetni tekshirib, qayta urinib ko'ring.</p></div>`
+    : j.ok ? `<div class="res ok"><div class="t">✓ Sertifikat haqiqiy</div><dl><dt>Egasi</dt><dd>${esc(j.ism)}</dd><dt>Kurs</dt><dd>${esc(j.kurs)}</dd><dt>Sana</dt><dd>${esc(j.sana)}</dd><dt>Raqam</dt><dd style="font-family:'JetBrains Mono',monospace">${esc(j.id)}</dd></dl></div>`
+    : `<div class="res no"><div class="t">✕ Topilmadi</div><p>Bu raqamli sertifikat Xusniddin Tech tomonidan berilmagan yoki raqam noto'g'ri yozilgan.</p></div>`;
+}
+$("#f").onsubmit = e => { e.preventDefault(); history.replaceState(null, "", "?id=" + encodeURIComponent($("#id").value.trim().toUpperCase())); check($("#id").value); };
+const q = new URLSearchParams(location.search).get("id"); if (q) { $("#id").value = q; check(q); }
+</script>
+</body>
+</html>
