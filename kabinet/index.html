@@ -5,38 +5,96 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kabinet — Xusniddin Tech</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0a0a0b">
+<meta name="theme-color" content="#131313">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,700&family=JetBrains+Mono:wght@600;700&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@600;700&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../panel.css">
 <style>
-.hello h2{font-size:clamp(26px,3.4vw,36px)}
-.next{display:grid;grid-template-columns:1.1fr 1fr;overflow:hidden}
-.next .ph{background:radial-gradient(60% 70% at 50% 40%,#ff7a3d,#c22f05);position:relative;min-height:220px;display:grid;place-items:center}
-.next .ph svg{width:64px;height:64px;color:#fff}
-.next .bd{padding:22px;display:grid;gap:12px;align-content:center}
-.steps3 div{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
-.steps3 div:first-of-type{border-top:0}
-.steps3 i{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:12px;flex:none}
-.steps3 i.on{background:var(--ok);border-color:var(--ok);color:#06200f}
-.course{display:grid;gap:12px;padding:20px;cursor:pointer;text-align:left;font:inherit;color:inherit;transition:border-color .2s}
-.course:hover{border-color:#5a2a14}
-.course h3{font-size:20px}
-.lessons{display:grid;gap:8px}
-.ls{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
-.ls:hover{border-color:#5a2a14}
-.ls .n{width:30px;height:30px;border-radius:9px;background:var(--card2);display:grid;place-items:center;font:700 13px var(--mono);flex:none}
+.hello h2{font-size:clamp(28px,3.6vw,42px);font-weight:700;display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}
+.hello h2 svg{width:28px;height:28px;color:var(--mut)}
+.hello p{margin-top:8px;color:var(--mut);font-size:16px}
+/* kurs muqovasi */
+.cover{position:relative;border-radius:18px;overflow:hidden;background:radial-gradient(70% 80% at 30% 20%,rgba(255,106,46,.55),transparent 60%),radial-gradient(60% 60% at 90% 100%,rgba(240,83,28,.35),transparent 60%),#121212;display:grid;place-items:center;aspect-ratio:16/10;color:#fff}
+.cover .cv{font:400 clamp(30px,4vw,48px)/.9 "Bebas Neue",var(--body);letter-spacing:.01em;text-align:center;padding:16px;text-shadow:0 4px 30px rgba(240,83,28,.6)}
+.cover .cv small{display:block;font:700 11px var(--mono);letter-spacing:.2em;color:#ffb48f;margin-bottom:8px}
+.cover .cg{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:28px 28px;mask:radial-gradient(70% 70% at 50% 50%,#000,transparent)}
+.feat{display:grid;grid-template-columns:minmax(0,440px) 1fr;gap:28px;align-items:center;padding:22px;background:var(--card);border-radius:24px;position:relative;overflow:hidden}
+.feat::after{content:"";position:absolute;right:-80px;top:-80px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--ok) 12%,transparent),transparent 70%);pointer-events:none}
+.feat h3{font-size:clamp(26px,3vw,34px);font-weight:700;margin:12px 0 10px}
+.feat p{color:var(--mut);font-size:15.5px;max-width:58ch}
+@media(max-width:900px){.feat{grid-template-columns:1fr}}
+/* qadamlar */
+.steps{padding:24px 26px}
+.steps .hd{display:flex;align-items:center;margin-bottom:12px}.steps .hd b{font-size:17px}
+.steps .bar{margin-bottom:6px;height:4px}
+.st{display:flex;align-items:center;gap:14px;min-height:56px;border-top:1px solid var(--line);color:var(--mut);font-size:15.5px}
+.st:first-of-type{border-top:0}
+.st i{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;flex:none;background:var(--wrap)}
+.st i.on{background:var(--ok);border-color:var(--ok);color:#fff}.st i svg{width:15px;height:15px}
+.st.todo{color:var(--ink)}
+/* efir bloki (Bugun) */
+.nxef{padding:22px 26px;display:grid;gap:14px}
+.nxef .bn{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:10px;background:var(--orsoft);color:var(--orink);font-weight:700;font-size:14px}
+.nxef .bn svg{width:16px;height:16px}
+.nxef h3{font-size:21px;font-weight:700}
+/* darslar */
+.ccard{display:grid;grid-template-columns:260px 1fr;gap:22px;padding:18px;align-items:start}
+@media(max-width:800px){.ccard{grid-template-columns:1fr}}
+.ccard h3{font-size:23px;font-weight:700}
+.lessons{display:grid;gap:8px;margin-top:4px}
+.ls{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:14px;background:var(--wrap);border:1px solid var(--line);cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%;transition:border-color .15s}
+.ls:hover{border-color:color-mix(in srgb,var(--or) 50%,var(--line))}
+.ls .n{width:32px;height:32px;border-radius:10px;background:var(--card2);display:grid;place-items:center;font:700 13px var(--mono);flex:none}
 .ls.done .n{background:var(--okb);color:var(--ok)}
-.ls.lock{opacity:.6}
-.ls svg{width:16px;height:16px}
-.player{display:grid;grid-template-columns:1fr 320px;gap:16px;align-items:start}
-.vid{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000;border:1px solid var(--line)}
+.ls.lock{opacity:.55}
+.ls svg{width:16px;height:16px;color:var(--mut)}
+.ls.cur{border-color:var(--or);box-shadow:0 0 0 3px var(--orsoft)}
+.player{display:grid;grid-template-columns:1fr 330px;gap:22px;align-items:start}
+.vid{position:relative;aspect-ratio:16/9;border-radius:20px;overflow:hidden;background:#0b0b0b}
 .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.vid .no{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--mut)}
-.side2{display:grid;gap:8px;max-height:70vh;overflow:auto}
-@media(max-width:1000px){.player{grid-template-columns:1fr}.next{grid-template-columns:1fr}}
-.tar{display:grid;gap:8px;padding:18px}
-.tar b{font:700 italic 26px/1 var(--ser)}
+.vid .no{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:#a8a6a2}
+.vid .no .btn{margin-top:14px}
+.side2{display:grid;gap:8px;max-height:72vh;overflow:auto;padding:14px;background:var(--card);border-radius:20px}
+@media(max-width:1100px){.player{grid-template-columns:1fr}}
+/* efirlar (Meetlar uslubi) */
+.hero{display:grid;grid-template-columns:1.15fr 1fr;border-radius:26px;overflow:hidden;background:var(--card)}
+.hero .l{position:relative;background:radial-gradient(80% 90% at 85% 20%,#ff8a4a,transparent 60%),linear-gradient(135deg,#ff6a2e,#e2430f);color:#fff;padding:26px;display:grid;align-content:space-between;gap:18px;min-height:340px;overflow:hidden}
+.hero .l .pl2{display:flex;gap:8px;flex-wrap:wrap}
+.hero .l .pl2 span{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:#151515;font-size:12.5px;font-weight:700}
+.hero .l .pl2 i{width:7px;height:7px;border-radius:50%;background:#fff;animation:pu 1.4s infinite}
+@keyframes pu{50%{opacity:.3}}
+.hero .l h2{font:400 clamp(36px,4.6vw,66px)/.92 "Bebas Neue",var(--body);letter-spacing:.005em;text-transform:uppercase;max-width:12ch;text-shadow:0 2px 0 rgba(0,0,0,.08)}
+.hero .l .ft{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.hero .l .ft b{padding:8px 14px;border-radius:99px;background:#151515;font-size:14px}
+.hero .l .ft span{font-weight:700;color:#2a0f04}
+.hero .l>*{position:relative;z-index:1}
+.hero .l .ph{position:absolute;z-index:0;right:0;bottom:0;width:46%;height:100%;object-fit:cover;object-position:50% 15%;pointer-events:none;mask:linear-gradient(90deg,transparent,#000 35%)}
+.hero .l h2{max-width:min(12ch,56%)}
+.hero .r{padding:26px;display:grid;align-content:start;gap:14px}
+.hero .r h3{font-size:clamp(22px,2.4vw,30px);font-weight:700}
+.meta{display:grid;gap:8px;color:var(--ink);font-size:15.5px}.meta div{display:flex;align-items:center;gap:10px}.meta svg{width:18px;height:18px;color:var(--mut)}
+.cd{display:flex;gap:10px;margin-top:auto}
+.cd div{width:62px;padding:10px 0;border-radius:12px;background:var(--wrap);display:grid;justify-items:center;gap:2px;box-shadow:0 2px 0 var(--line)}
+.cd b{font:800 24px/1 var(--body)}.cd small{font-size:12px;color:var(--mut)}
+@media(max-width:1000px){.hero{grid-template-columns:1fr}}
+.pcard{background:var(--card);border-radius:22px;overflow:hidden;display:grid}
+.pcard .vid{border-radius:0}
+.pcard .bd{padding:16px 18px;display:grid;gap:8px}
+.pcard b{font-size:16.5px;line-height:1.3}
+/* obuna */
+.tars{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:900px){.tars{grid-template-columns:1fr 1fr}}
+.tar{position:relative;display:grid;gap:6px;padding:20px;border-radius:20px;background:var(--wrap);border:2px solid var(--line);cursor:pointer;text-align:left;font:inherit;color:inherit}
+.tar[aria-pressed=true]{border-color:var(--or);background:var(--orsoft)}
+.tar .bb{font:800 32px/1 var(--body);letter-spacing:-.03em}
+.tar .tg{position:absolute;right:12px;top:-11px}
+.sumbar{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:20px 24px;border-radius:20px;background:#151515;color:#fff}
+.sumbar b{font:800 30px/1 var(--body)}
+.sumbar .mut{color:#a8a6a2}
+/* profil */
+.phd{display:flex;align-items:center;gap:20px;padding:24px 26px}
+.phd .av{width:80px;height:80px;font-size:32px}
+.phd h2{font-size:clamp(24px,3vw,34px);font-weight:700}
 </style>
 </head>
 <body>
@@ -48,9 +106,13 @@
 {
   const { call, esc, som, date, day, $, toast } = XT;
   const root = document.getElementById("root");
-  let D = null;
-
-  const NAV = [["bugun", "Bugun", IC.sun], ["darslar", "Darslar", IC.book], ["vazifalar", "Vazifalar", IC.task], ["efirlar", "Efirlar", IC.live], ["obuna", "Obuna", IC.card], ["profil", "Profil", IC.user]];
+  let D = null, tick = null;
+  const TITLES = { bugun: "Bugun", darslar: "Darslar", vazifalar: "Vazifalar", efirlar: "Efirlar", obuna: "AI Klub", profil: "Profil" };
+  const OYLAR = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
+  const HAFTA = ["Yakshanba", "Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba"];
+  const uzD = d => { const x = new Date(d); return HAFTA[x.getDay()] + ", " + x.getDate() + "-" + OYLAR[x.getMonth()] + " · " + String(x.getHours()).padStart(2, "0") + ":" + String(x.getMinutes()).padStart(2, "0"); };
+  const ef1 = () => D.efirlar.filter(e => e.sana && new Date(e.sana) > new Date()).sort((a, b) => new Date(a.sana) - new Date(b.sana))[0];
+  const bot = q => "https://t.me/" + esc(D.bot) + (q ? "?start=" + q : "");
 
   async function boot() {
     if (!XT.token && !XT.DEMO) return XT.login(root, "Kabinetga <span class='it'>kirish</span>", "Darslar, vazifalar va efirlar — hammasi shu yerda.");
@@ -60,95 +122,85 @@
   }
 
   function shell() {
-    const u = D.user;
-    root.innerHTML = `<div class="app">
-      <aside class="side" id="side">
-        <a class="logo" href="../"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h4l6 9-6 9H7l6-9z"/></svg>xusniddin<span>tech</span></a>
-        <nav class="nav"><span class="h">Ta'lim</span>${NAV.slice(0, 4).map(([k, t, i]) => `<button data-v="${k}">${i}${t}</button>`).join("")}
-        <span class="h">Hisob</span>${NAV.slice(4).map(([k, t, i]) => `<button data-v="${k}">${i}${t}</button>`).join("")}
-        ${u.admin ? `<button onclick="location.href='../admin/'+location.search">${IC.users}Admin panel</button>` : ""}</nav>
-        <div class="who"><div class="av">${esc((u.ism || "?")[0])}</div><div style="min-width:0"><b>${esc(u.ism)}</b><small>${D.access.klub ? "AI Klub a'zosi" : "O'quvchi"}</small></div></div>
-      </aside>
-      <main class="main"><div class="top"><button class="burger" id="bg" aria-label="Menyu">${IC.menu}</button><h1 id="ttl"></h1><div class="r">${D.access.klub ? `<span class="chip g">Klub · ${esc(D.access.tugash.split(" ")[0])} gacha</span>` : `<a class="btn p sm" href="#obuna">Klubga qo'shilish</a>`}</div></div><div class="view" id="v"></div></main>
-    </div>`;
-    $("#bg").onclick = () => $("#side").classList.toggle("open");
-    root.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { location.hash = b.dataset.v; $("#side").classList.remove("open"); });
+    const a = D.access, cur = D.kurslar.find(k => k.ochiq);
+    XT.shell(root, {
+      user: D.user, role: a.klub ? "AI Klub a'zosi" : "O'quvchi",
+      pick: cur ? { t: cur.nom, s: cur.darslar.filter(d => d.tugadi).length + " / " + cur.darslar.length + " dars", href: "#darslar" } : { t: "Kurs tanlang", s: "Hozircha kurs yo'q", href: "#obuna" },
+      groups: [
+        { h: "Ta'lim", items: [["bugun", "Bugun", IC.sun], ["darslar", "Darslar", IC.book], ["vazifalar", "Vazifalar", IC.task], ["efirlar", "Efirlar", IC.cal], ["obuna", "AI Klub", IC.crown, a.klub ? "" : `<span class="tag">KIRISH</span>`]] },
+        { h: "Boshqa", items: [["profil", "Profil", IC.user]].concat(D.user.admin ? [["admin", "Admin panel", IC.users]] : []) }
+      ],
+      right: `<a class="tb hide-m" href="${bot()}" target="_blank" rel="noopener">${IC.chat}Mentor</a><a class="tb" href="#obuna">${IC.okc}<span class="hide-m">${a.klub ? "Klub · " + esc(a.tugash.split(" ")[0]) : "Klub"}</span></a>`,
+      menu: [["#profil", "Profil", IC.user], ["#obuna", "Obuna", IC.card], [bot(), "Botni ochish", IC.chat, 'target="_blank" rel="noopener"'], ["#chiqish", "Hisobdan chiqish", IC.out]]
+    });
   }
   addEventListener("hashchange", () => D && route());
 
   const allL = () => D.kurslar.flatMap(k => k.darslar.map(d => Object.assign({ kurs: k }, d)));
   const tops = id => D.topshiriqlar.filter(t => t.dars_id === id);
+  const cover = (k, sub) => `<div class="cover"><div class="cg"></div><div class="cv"><small>${esc(sub || "XUSNIDDIN TECH")}</small>${esc(k.nom)}</div></div>`;
 
-  function route() {
-    const [v, a, b] = (location.hash.slice(1) || "bugun").split("-");
-    root.querySelectorAll("[data-v]").forEach(x => x.setAttribute("aria-current", x.dataset.v === v));
-    const V = $("#v"), T = $("#ttl");
-    T.textContent = (NAV.find(n => n[0] === v) || ["", "Dars"])[1];
+  async function route() {
+    const h = location.hash.slice(1) || "bugun", v = h.split("-")[0];
+    if (v === "admin") return location.href = "../admin/" + location.search;
+    if (v === "chiqish") { try { await call("logout"); } catch (e) {} XT.setToken(""); location.hash = ""; return location.reload(); }
+    clearInterval(tick);
+    XT.mark(v === "dars" ? "darslar" : v);
+    const V = $("#v");
+    $("#ttl").textContent = TITLES[v] || "Dars";
     scrollTo(0, 0);
-    if (v === "bugun") return bugun(V);
-    if (v === "darslar") return darslar(V);
-    if (v === "dars") return dars(V, location.hash.slice(6));
-    if (v === "vazifalar") return vazifalar(V);
-    if (v === "efirlar") return efirlar(V);
-    if (v === "obuna") return obuna(V);
-    if (v === "profil") return profil(V);
-    bugun(V);
+    ({ bugun, darslar, vazifalar, efirlar, obuna, profil }[v] || (v === "dars" ? x => dars(x, h.slice(5)) : bugun))(V);
   }
 
   function bugun(V) {
-    const L = allL(), open = L.filter(l => l.ochiq), done = open.filter(l => l.tugadi);
-    const nx = open.find(l => !l.tugadi);
-    const ef = D.efirlar.find(e => e.sana && new Date(e.sana) > new Date());
-    const p = open.length ? Math.round(done.length / open.length * 100) : 0;
+    const L = allL(), open = L.filter(l => l.ochiq), done = open.filter(l => l.tugadi), nx = open.find(l => !l.tugadi), ef = ef1();
+    const k = nx ? nx.kurs : D.kurslar[0];
+    const steps = [[1, "Telegram akkaunt ulandi"], [!!D.user.telefon, "Telefon raqam ulandi", `<a class="btn g sm" href="${bot()}" target="_blank" rel="noopener">Botda ulash</a>`], [done.length > 0, "Birinchi darsni tugatish", `<a class="btn g sm" href="#dars-${esc((nx || open[0] || L[0] || {}).id || "")}">Ochish</a>`]];
+    const sd = steps.filter(s => s[0]).length;
     V.innerHTML = `
-      <div class="hello"><h2>Xush kelibsiz, ${esc(D.user.ism.split(" ")[0])}. <span class="it">Davom etamiz.</span></h2><p class="mut" style="margin-top:6px">Bugungi qadamlar shu yerda.</p></div>
-      ${nx ? `<div class="card next"><div class="ph">${IC.live}</div><div class="bd"><span class="mono">${esc(nx.kurs.nom.toUpperCase())}</span><h3 style="font-size:24px">${esc(nx.nom)}</h3><p class="mut">${nx.daqiqa ? esc(nx.daqiqa) + " daqiqa · " : ""}${done.length} / ${open.length} dars tugatildi</p><div class="bar"><i style="width:${p}%"></i></div><a class="btn p" style="width:max-content" href="#dars-${esc(nx.id)}">Darsni boshlash →</a></div></div>`
-        : `<div class="card pad"><h3>Hozircha ochiq dars yo'q</h3><p class="mut" style="margin:8px 0 14px">AI Klubga qo'shiling yoki kurs oling — darslar shu yerda ochiladi.</p><a class="btn p" href="#obuna">Tariflarni ko'rish</a></div>`}
-      <div class="grid3">
-        <div class="card pad stat"><span class="mono">DARSLAR</span><b>${done.length}/${open.length || 0}</b><span class="mut">tugatildi</span></div>
-        <div class="card pad stat"><span class="mono">VAZIFALAR</span><b>${D.topshiriqlar.length}</b><span class="mut">topshirildi</span></div>
-        <div class="card pad stat"><span class="mono">KEYINGI EFIR</span><b style="font-size:24px">${ef ? esc(day(ef.sana)) : "—"}</b><span class="mut">${ef ? esc(ef.nom) : "e'lon qilinadi"}</span></div>
-      </div>
-      <div class="card pad steps3"><b style="display:block;margin-bottom:6px">Boshlash — 3 qadam</b>
-        <div><i class="on">✓</i>Telegram akkaunt ulandi</div>
-        <div><i class="${D.user.telefon ? "on" : ""}">${D.user.telefon ? "✓" : ""}</i>Telefon raqam ulandi ${D.user.telefon ? "" : `<a class="btn g sm sp" href="https://t.me/${esc(D.bot)}">Botda ulash</a>`}</div>
-        <div><i class="${done.length ? "on" : ""}">${done.length ? "✓" : ""}</i>Birinchi darsni tugatish ${done.length ? "" : `<a class="btn g sm sp" href="#darslar">Ochish</a>`}</div>
-      </div>`;
+      <div class="hello"><h2>Xush kelibsiz, ${esc(D.user.ism.split(" ")[0])}. ${IC.okc}<span class="it">${done.length ? "Davom etamiz." : "Boshlaymiz."}</span></h2><p>AI bilan o'rganishni shu yerdan boshlaysiz — keyingi qadamlar quyida.</p></div>
+      ${k ? `<div class="feat">${cover(k, nx ? (nx.kurs.darslar.indexOf(nx.kurs.darslar.find(d => d.id === nx.id)) + 1) + "-DARS" : "KURS")}<div style="position:relative;z-index:1">
+        <span class="chip g">${IC.gift}${nx ? done.length + " / " + open.length + " dars tugatildi" : open.length ? "Hammasi tugatildi" : "Birinchi dars bepul"}</span>
+        <h3>${esc(nx ? nx.nom : k.nom)}</h3><p>${esc(nx ? k.nom + (nx.daqiqa ? " · " + nx.daqiqa + " daqiqa" : "") : k.tavsif)}</p>
+        <div class="row" style="margin-top:20px"><a class="btn p" href="${nx ? "#dars-" + esc(nx.id) : open.length ? "#darslar" : "#obuna"}">${nx ? (done.length ? "Davom ettirish" : "Bepul boshlash") : open.length ? "Darslarni ko'rish" : "Kirishni ochish"}</a></div></div></div>` : ""}
+      <div class="card steps"><div class="hd"><b>Boshlash — 3 qadam</b><span class="mut sp">${sd} / 3</span></div><div class="bar"><i style="width:${sd / 3 * 100}%"></i></div>
+        ${steps.map(s => `<div class="st ${s[0] ? "" : "todo"}"><i class="${s[0] ? "on" : ""}">${s[0] ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>' : ""}</i>${s[1]}${s[0] ? "" : `<span class="sp">${s[2]}</span>`}</div>`).join("")}</div>
+      ${ef ? `<div class="card nxef"><span class="bn">${IC.okc}AI Klub</span><h3>Keyingi efir: ${esc(ef.nom)}</h3><div class="row"><span class="mut">${IC.cal.replace("<svg", '<svg style="width:16px;height:16px;vertical-align:-3px"')} ${esc(uzD(ef.sana))}</span><a class="btn p sp" href="#efirlar">Batafsil</a></div></div>` : ""}`;
   }
 
   function darslar(V) {
     V.innerHTML = D.kurslar.map(k => {
-      const op = k.darslar.filter(d => d.ochiq), dn = k.darslar.filter(d => d.tugadi);
-      return `<div class="card pad" style="display:grid;gap:14px">
-        <div class="row"><div><h3 style="font-size:22px">${esc(k.nom)}</h3><p class="mut">${esc(k.tavsif)}</p></div><span class="sp chip ${k.ochiq ? "g" : "o"}">${k.ochiq ? "Ochiq" : "Birinchi dars bepul"}</span></div>
-        <div class="bar"><i style="width:${k.darslar.length ? dn.length / k.darslar.length * 100 : 0}%"></i></div>
-        <div class="lessons">${k.darslar.map((d, i) => `<button class="ls ${d.tugadi ? "done" : ""} ${d.ochiq ? "" : "lock"}" data-d="${esc(d.id)}"><span class="n">${d.tugadi ? "✓" : i + 1}</span><span style="flex:1"><b>${esc(d.nom)}</b>${d.bepul ? ' <span class="chip o" style="margin-left:6px">bepul</span>' : ""}</span><span class="mut" style="font-size:13px">${d.daqiqa ? esc(d.daqiqa) + " daq" : ""}</span>${d.ochiq ? "" : IC.lock}</button>`).join("")}</div>
-      </div>`;
-    }).join("") || `<div class="card empty">Kurslar hali qo'shilmagan.</div>`;
+      const dn = k.darslar.filter(d => d.tugadi).length;
+      return `<div class="card ccard">${cover(k, k.darslar.length + " DARS")}<div style="display:grid;gap:12px">
+        <div class="row"><div><h3>${esc(k.nom)}</h3><p class="mut">${esc(k.tavsif)}</p></div><span class="sp chip ${k.ochiq ? "g" : "o"}">${k.ochiq ? "Ochiq" : "1-dars bepul"}</span></div>
+        <div class="row" style="gap:10px"><div class="bar" style="flex:1"><i style="width:${k.darslar.length ? dn / k.darslar.length * 100 : 0}%"></i></div><span class="mut" style="font-size:13px">${dn} / ${k.darslar.length}</span></div>
+        <div class="lessons">${k.darslar.map((d, i) => `<button class="ls ${d.tugadi ? "done" : ""} ${d.ochiq ? "" : "lock"}" data-d="${esc(d.id)}"><span class="n">${d.tugadi ? "✓" : i + 1}</span><span style="flex:1"><b style="font-weight:600">${esc(d.nom)}</b>${d.bepul ? ' <span class="chip g" style="margin-left:6px">bepul</span>' : ""}</span><span class="mut" style="font-size:13px">${d.daqiqa ? esc(d.daqiqa) + " daq" : ""}</span>${d.ochiq ? IC.chev : IC.lock}</button>`).join("")}</div>
+      </div></div>`;
+    }).join("") || empty(IC.book, "Kurslar hali qo'shilmagan", "Tez orada shu yerda paydo bo'ladi.");
     V.querySelectorAll("[data-d]").forEach(b => b.onclick = () => location.hash = "dars-" + b.dataset.d);
   }
+  const empty = (ic, t, s, btn) => `<div class="card empty"><span class="ei">${ic}</span><h3>${t}</h3><p>${s}</p>${btn || ""}</div>`;
 
   function dars(V, id) {
     const d = allL().find(x => x.id === id);
     if (!d) return darslar(V);
     $("#ttl").textContent = d.kurs.nom;
-    const sib = d.kurs.darslar, i = sib.findIndex(x => x.id === id), nx = sib[i + 1];
-    const my = tops(id);
+    const sib = d.kurs.darslar, i = sib.findIndex(x => x.id === id), nx = sib[i + 1], my = tops(id);
     V.innerHTML = `<div class="player">
-      <div style="display:grid;gap:14px">
-        <div class="vid">${d.ochiq ? (d.youtube ? `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(d.youtube)}?rel=0&modestbranding=1" title="${esc(d.nom)}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>` : `<div class="no">Video tez orada qo'shiladi</div>`) : `<div class="no"><div>${IC.lock.replace("<svg", '<svg style="width:40px;height:40px"')}<p style="margin:10px 0 14px">Bu dars AI Klub a'zolari yoki kurs egalari uchun</p><a class="btn p" href="#obuna">Ochish</a></div></div>`}</div>
-        <div class="row"><div><span class="mono">${i + 1}-DARS${d.daqiqa ? " · " + esc(d.daqiqa) + " DAQIQA" : ""}</span><h2 style="font-size:26px;margin-top:4px">${esc(d.nom)}</h2></div>
-          ${d.ochiq ? `<button class="btn ${d.tugadi ? "g" : "ok"} sp" id="done" ${d.tugadi ? "disabled" : ""}>${d.tugadi ? "✓ Tugatildi" : "Darsni tugatdim"}</button>` : ""}</div>
-        ${d.ochiq && d.vazifa ? `<div class="card pad" style="display:grid;gap:12px"><b>📝 Uy vazifa</b><p class="mut" style="white-space:pre-wrap">${esc(d.vazifa)}</p>
-          ${my.map(t => `<div class="card pad" style="background:var(--bg)"><div class="row"><span class="chip ${t.holat === "Baholandi" ? "g" : "o"}">${esc(t.holat)}${t.baho ? " · " + esc(t.baho) + "/10" : ""}</span><span class="mut sp" style="font-size:12px">${esc(date(t.sana))}</span></div><p style="margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(t.javob)}</p>${t.izoh ? `<p class="mut" style="margin-top:8px">💬 ${esc(t.izoh)}</p>` : ""}</div>`).join("")}
+      <div style="display:grid;gap:18px">
+        <div class="vid">${d.ochiq ? (d.youtube ? `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(d.youtube)}?rel=0&modestbranding=1" title="${esc(d.nom)}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>` : `<div class="no">Video tez orada qo'shiladi</div>`) : `<div class="no"><div>${IC.lock.replace("<svg", '<svg style="width:40px;height:40px"')}<p style="margin-top:10px">Bu dars AI Klub a'zolari yoki kurs egalari uchun</p><a class="btn p" href="#obuna">Kirishni ochish</a></div></div>`}</div>
+        <div class="row"><div><span class="mono">${i + 1}-DARS${d.daqiqa ? " · " + esc(d.daqiqa) + " DAQIQA" : ""}</span><h2 style="font-size:28px;margin-top:6px;font-weight:700">${esc(d.nom)}</h2></div>
+          ${d.ochiq ? `<button class="btn ${d.tugadi ? "g" : "p"} sp" id="done" ${d.tugadi ? "disabled" : ""}>${d.tugadi ? "✓ Tugatildi" : "Darsni tugatdim"}</button>` : ""}</div>
+        ${d.ochiq && d.vazifa ? `<div class="card pad" style="display:grid;gap:12px"><div class="row"><span class="chip o">${IC.task} Uy vazifa</span></div><p style="white-space:pre-wrap">${esc(d.vazifa)}</p>
+          ${my.map(t => `<div style="padding:14px;border-radius:14px;background:var(--wrap)"><div class="row"><span class="chip ${t.holat === "Baholandi" ? "g" : "o"}">${esc(t.holat)}${t.baho ? " · " + esc(t.baho) + "/10" : ""}</span><span class="mut sp" style="font-size:12px">${esc(date(t.sana))}</span></div><p style="margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(t.javob)}</p>${t.izoh ? `<p class="mut" style="margin-top:8px">💬 ${esc(t.izoh)}</p>` : ""}</div>`).join("")}
           <label>Javobingiz (matn yoki havola)<textarea id="jv" placeholder="https://… yoki qisqacha yozing"></textarea></label><button class="btn p" id="snd" style="width:max-content">Vazifani yuborish</button></div>` : ""}
         ${nx ? `<a class="btn g" style="width:max-content" href="#dars-${esc(nx.id)}">Keyingi dars: ${esc(nx.nom)} →</a>` : ""}
       </div>
-      <div class="side2">${sib.map((x, k) => `<button class="ls ${x.tugadi ? "done" : ""} ${x.ochiq ? "" : "lock"}" data-d="${esc(x.id)}" style="${x.id === id ? "border-color:var(--or)" : ""}"><span class="n">${x.tugadi ? "✓" : k + 1}</span><span style="flex:1;font-size:14px"><b>${esc(x.nom)}</b></span>${x.ochiq ? "" : IC.lock}</button>`).join("")}</div>
+      <div class="side2"><span class="mono" style="padding:2px 4px 6px">${esc(d.kurs.nom.toUpperCase())}</span>${sib.map((x, k) => `<button class="ls ${x.tugadi ? "done" : ""} ${x.ochiq ? "" : "lock"} ${x.id === id ? "cur" : ""}" data-d="${esc(x.id)}"><span class="n">${x.tugadi ? "✓" : k + 1}</span><span style="flex:1;font-size:14px;font-weight:600">${esc(x.nom)}</span>${x.ochiq ? "" : IC.lock}</button>`).join("")}</div>
     </div>`;
     V.querySelectorAll("[data-d]").forEach(b => b.onclick = () => location.hash = "dars-" + b.dataset.d);
     const dn = $("#done");
-    if (dn) dn.onclick = async () => { dn.disabled = true; await call("done", { dars: id }); d.tugadi = true; sib[i].tugadi = true; toast("Barakalla! Dars tugatildi ✓"); dars(V, id); };
+    if (dn) dn.onclick = async () => { dn.disabled = true; await call("done", { dars: id }); sib[i].tugadi = true; toast("Barakalla! Dars tugatildi ✓"); dars(V, id); };
     const sn = $("#snd");
     if (sn) sn.onclick = async () => {
       const j = $("#jv").value.trim(); if (j.length < 2) return toast("Javobni yozing");
@@ -158,44 +210,68 @@
   }
 
   function vazifalar(V) {
-    const L = allL();
-    const T = D.topshiriqlar.slice().sort((a, b) => new Date(b.sana) - new Date(a.sana));
-    V.innerHTML = T.length ? `<div class="card tw"><table class="stack"><thead><tr><th>Dars</th><th>Javob</th><th>Holat</th><th>Sana</th></tr></thead><tbody>${T.map(t => { const d = L.find(x => x.id === t.dars_id); return `<tr><td data-l="Dars"><a href="#dars-${esc(t.dars_id)}">${esc(d ? d.nom : t.dars_id)}</a></td><td data-l="Javob" style="max-width:340px;overflow-wrap:anywhere">${esc(t.javob)}${t.izoh ? `<div class="mut" style="margin-top:4px">💬 ${esc(t.izoh)}</div>` : ""}</td><td data-l="Holat"><span class="chip ${t.holat === "Baholandi" ? "g" : "o"}">${esc(t.holat)}${t.baho ? " · " + esc(t.baho) + "/10" : ""}</span></td><td data-l="Sana" class="mut">${esc(day(t.sana))}</td></tr>`; }).join("")}</tbody></table></div>`
-      : `<div class="card empty"><h3 style="color:var(--ink)">Hozircha vazifa yo'q</h3><p style="margin:8px 0 14px">Vazifalar dars sahifasida topshiriladi.</p><a class="btn p" href="#darslar">Darslarga o'tish</a></div>`;
+    const L = allL(), T = D.topshiriqlar.slice().sort((a, b) => new Date(b.sana) - new Date(a.sana));
+    V.innerHTML = T.length ? `<div class="list">${T.map(t => { const d = L.find(x => x.id === t.dars_id); return `<a class="li" href="#dars-${esc(t.dars_id)}"><span class="ii" style="background:${t.holat === "Baholandi" ? "var(--okb);color:var(--ok)" : "var(--orsoft);color:var(--orink)"}">${IC.task}</span><span style="flex:1;min-width:0"><b>${esc(d ? d.nom : t.dars_id)}</b><small style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.javob)}</small>${t.izoh ? `<small>💬 ${esc(t.izoh)}</small>` : ""}</span><span class="chip ${t.holat === "Baholandi" ? "g" : "o"}">${esc(t.holat)}${t.baho ? " · " + esc(t.baho) + "/10" : ""}</span><small class="mut hide-m">${esc(day(t.sana))}</small></a>`; }).join("")}</div>`
+      : empty(IC.task, "Hozircha vazifa yo'q", "Vazifalar dars sahifasida topshiriladi.", `<a class="btn p" href="#darslar">Darslarga o'tish</a>`);
   }
 
   function efirlar(V) {
-    const now = new Date(), up = D.efirlar.filter(e => e.sana && new Date(e.sana) > now), past = D.efirlar.filter(e => !e.sana || new Date(e.sana) <= now);
-    V.innerHTML = `${up.map(e => `<div class="card pad" style="border-color:#5a2a14;background:linear-gradient(120deg,#2a1208,var(--card))"><span class="chip o">● Keyingi efir</span><h3 style="font-size:24px;margin:10px 0 6px">${esc(e.nom)}</h3><p class="mut">${esc(date(e.sana))}${e.tavsif ? " · " + esc(e.tavsif) : ""}</p><div style="margin-top:14px">${e.havola ? `<a class="btn p" href="${esc(e.havola)}" target="_blank" rel="noopener">Efirga qo'shilish →</a>` : D.access.klub ? `<span class="mut">Havola efir kuni shu yerda chiqadi</span>` : `<a class="btn p" href="#obuna">Klubga qo'shilish</a>`}</div></div>`).join("")}
-      <h3 style="margin-top:6px">O'tgan efirlar yozuvi</h3>
-      ${past.length ? `<div class="grid2">${past.map(e => `<div class="card" style="overflow:hidden"><div class="vid" style="border:0;border-radius:0">${e.youtube ? `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(e.youtube)}?rel=0" title="${esc(e.nom)}" allowfullscreen loading="lazy"></iframe>` : `<div class="no">${D.access.klub ? "Yozuv tez orada" : "Yozuv klub a'zolari uchun"}</div>`}</div><div class="pad"><b>${esc(e.nom)}</b><p class="mut" style="font-size:13px">${esc(day(e.sana))}</p></div></div>`).join("")}</div>` : `<div class="card empty">Hali efirlar bo'lmagan.</div>`}`;
+    const now = new Date(), e = ef1(), past = D.efirlar.filter(x => !x.sana || new Date(x.sana) <= now);
+    V.innerHTML = `${e ? `<div class="hero"><div class="l"><div class="pl2"><span>${IC.crown.replace("<svg", '<svg style="width:14px;height:14px;color:var(--or2)"')} AI KLUB</span><span><i></i>Jonli efir</span></div>
+        <h2>${esc(e.nom)}</h2><img class="ph" src="../img/mentor-xusniddin.webp" alt="" onerror="this.remove()">
+        <div class="ft"><b>${esc(new Date(e.sana).getDate() + "-" + OYLAR[new Date(e.sana).getMonth()] + " · " + uzD(e.sana).split(" · ")[1])}</b><span>Klub a'zolariga bepul</span></div></div>
+      <div class="r"><div class="row" style="gap:8px"><span class="mut">Keyingi efir</span><span class="chip b">${IC.live}Onlayn</span>${e.havola ? `<span class="chip bs">Havola tayyor</span>` : ""}</div>
+        <h3>${esc(e.nom)}</h3>
+        <div class="meta"><div>${IC.cal}${esc(uzD(e.sana))}</div><div>${IC.pin}${esc(e.tavsif || "Onlayn")}</div></div>
+        <div class="row" style="margin-top:14px;align-items:flex-end"><div class="cd" id="cd"></div>
+          <span class="sp">${e.havola && D.access.klub ? `<a class="btn p" href="${esc(e.havola)}" target="_blank" rel="noopener">Efirga qo'shilish</a>` : D.access.klub ? `<span class="chip g">${IC.okc}Siz ro'yxatdasiz</span>` : `<a class="btn p" href="#obuna">Joy band qilish</a>`}</span></div></div></div>`
+      : empty(IC.cal, "Yangi efir hali e'lon qilinmagan", "E'lon qilinishi bilan shu yerda va botda chiqadi.")}
+      <h3 class="sec">O'tgan efirlar yozuvi</h3>
+      ${past.length ? `<div class="grid3">${past.map(x => `<div class="pcard"><div class="vid">${x.youtube && D.access.klub ? `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(x.youtube)}?rel=0" title="${esc(x.nom)}" allowfullscreen loading="lazy"></iframe>` : `<div class="no" style="background:radial-gradient(70% 80% at 30% 20%,rgba(255,106,46,.45),transparent 60%),#121212">${IC.play.replace("<svg", '<svg style="width:48px;height:48px;color:#fff"')}</div>`}</div><div class="bd"><div class="row" style="gap:8px"><span class="chip b">${IC.live}Onlayn</span><span class="mut" style="font-size:13px">${esc(day(x.sana))}</span></div><b>${esc(x.nom)}</b>${x.youtube && !D.access.klub ? `<div class="row"><span class="mut" style="font-size:13px">Yozuv klub a'zolari uchun</span><a class="btn g sm sp" href="#obuna">Ochish</a></div>` : ""}</div></div>`).join("")}</div>` : empty(IC.play, "Hali efirlar bo'lmagan", "Birinchi efirdan keyin yozuvi shu yerda turadi.")}`;
+    if (e) {
+      const cd = $("#cd"), draw = () => { const s = Math.max(0, (new Date(e.sana) - new Date()) / 1000); cd.innerHTML = [[Math.floor(s / 86400), "kun"], [Math.floor(s % 86400 / 3600), "soat"], [Math.floor(s % 3600 / 60), "daqiqa"]].map(([n, t]) => `<div><b>${n}</b><small>${t}</small></div>`).join(""); };
+      draw(); tick = setInterval(draw, 30000);
+    }
   }
 
   function obuna(V) {
-    const a = D.access;
-    V.innerHTML = `<div class="card pad">${a.klub ? `<span class="chip g">✓ AI Klub faol</span><h3 style="font-size:24px;margin:10px 0 4px">${esc(a.tugash)} gacha</h3><p class="mut">Barcha kurslar va efirlar ochiq.</p>` : `<h3 style="font-size:24px">AI Klub — <span class="it">hamma kurs bitta obunada</span></h3><p class="mut" style="margin-top:6px">Uchala onlayn kurs, oyiga 4 ta jonli efir va yozuvlar.</p>`}</div>
-      <div class="grid4">${D.tariflar.filter(t => t.oy).map(t => `<div class="card tar"><span class="mono">${t.oy} OY</span><b>${som(t.summa)}</b><span class="mut" style="font-size:13px">oyiga ${som(Math.round(t.summa / t.oy))}</span></div>`).join("")}</div>
-      <div class="grid3">${D.tariflar.filter(t => t.kurs).map(t => `<div class="card tar"><span class="mono">BITTA KURS</span><span style="font-weight:700">${esc(t.nom)}</span><b style="font-size:22px">${som(t.summa)}</b></div>`).join("")}</div>
-      <div class="card pad" style="display:grid;gap:10px"><b>Qanday to'lanadi?</b>
-        <p class="mut">1. Botda «💳 To'lov qilish» ni bosing va tarifni tanlang.<br>2. Kartaga o'tkazing${D.karta ? ": <b style='color:var(--ink)'>" + esc(D.karta) + "</b>" : ""}.<br>3. Chek rasmini botga yuboring — admin tasdiqlagach kirish avtomatik ochiladi.</p>
-        <a class="btn p" style="width:max-content" href="https://t.me/${esc(D.bot)}?start=tolov" target="_blank" rel="noopener">Botda to'lash →</a>
-        <p class="mut" style="font-size:13px">Click va Payme orqali to'lov tez orada shu yerning o'zida bo'ladi.</p></div>`;
+    const a = D.access, K = D.tariflar.filter(t => t.oy), base = (K[0] || {}).summa || 0;
+    let sel = K[1] || K[0];
+    V.innerHTML = `<div class="hello"><h2>${a.klub ? "AI Klub faol." : "Muddatni tanlang."} <span class="it">${a.klub ? esc(a.tugash.split(" ")[0]) + " gacha" : "Uzoqroq — arzonroq."}</span></h2><p>${a.klub ? "Barcha kurslar, efirlar va yozuvlar ochiq. Muddatni uzaytirish mumkin." : "Uchala onlayn kurs, jonli efirlar va yozuvlar — bitta obunada."}</p></div>
+      <div class="tars">${K.map(t => { const m = Math.round(t.summa / t.oy), off = base ? Math.round((1 - m / base) * 100) : 0; return `<button class="tar" data-t="${esc(t.id)}" aria-pressed="false">${off > 0 ? `<span class="chip or tg">−${off}%</span>` : ""}<span class="mut">${t.oy} oy</span><span class="bb">${som(m).replace(" so'm", "")}</span><span class="mut" style="font-size:13px">so'm / oy · jami ${som(t.summa)}</span></button>`; }).join("")}</div>
+      <div class="sumbar"><div><span class="mut" style="font-size:13px">Tanlangan: <span id="sn"></span></span><br><b id="ss"></b></div><a class="btn p sp" id="pay" target="_blank" rel="noopener">${IC.card.replace("<svg", '<svg style="width:18px;height:18px"')}To'lash</a></div>
+      <p class="mut" style="font-size:14px">${D.tezcheck ? "To'lov botda: Click, Payme, Uzum yoki karta. To'lov o'tishi bilan kirish <b style='color:var(--ink)'>avtomatik</b> ochiladi." : "To'lov botda: tarifni tanlab, chekni yuborasiz — admin tasdiqlagach kirish ochiladi."}</p>
+      <h3 class="sec">Yoki bitta kurs</h3>
+      <div class="grid3">${D.tariflar.filter(t => t.kurs).map(t => { const k = D.kurslar.find(x => x.id === t.kurs) || { nom: t.nom }; return `<div class="pcard">${cover(k, "BIR MARTA TO'LOV")}<div class="bd"><b>${esc(t.nom)}</b><div class="row"><span style="font-weight:800;font-size:18px">${som(t.summa)}</span><a class="btn g sm sp" href="${bot("tolov")}" target="_blank" rel="noopener">Sotib olish</a></div></div></div>`; }).join("")}</div>`;
+    const pick = t => { sel = t; V.querySelectorAll(".tar").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t.id)); $("#sn").textContent = t.nom; $("#ss").textContent = som(t.summa); $("#pay").href = bot("tolov"); };
+    V.querySelectorAll(".tar").forEach(b => b.onclick = () => pick(K.find(t => t.id === b.dataset.t)));
+    if (sel) pick(sel);
   }
 
   function profil(V) {
-    const u = D.user;
-    V.innerHTML = `<div class="grid2"><div class="card pad" style="display:grid;gap:14px">
-        <div class="row"><div class="av" style="width:56px;height:56px;font-size:22px">${esc((u.ism || "?")[0])}</div><div><h3>${esc(u.ism)}</h3><span class="mut">${u.username ? "@" + esc(u.username) : ""}</span></div></div>
+    const u = D.user, L = allL(), open = L.filter(l => l.ochiq), done = open.filter(l => l.tugadi), T = D.topshiriqlar, g = T.filter(t => t.baho !== "" && t.baho != null);
+    const avg = g.length ? (g.reduce((s, t) => s + Number(t.baho), 0) / g.length).toFixed(1) : "0";
+    const left = D.access.klub && D.access.tugash ? Math.max(0, Math.ceil((new Date(D.access.tugash.split(" ")[0].split(".").reverse().join("-")) - new Date()) / 864e5)) : 0;
+    V.innerHTML = `<div class="card phd"><div class="av">${esc((u.ism || "?")[0])}</div><div><h2>${esc(u.ism)}</h2><div class="row" style="gap:10px;margin-top:6px"><span class="mut">${u.username ? "@" + esc(u.username) : esc(u.telefon || "")}</span><span class="chip o">${D.access.klub ? "AI Klub" : "O'quvchi"}</span></div></div></div>
+      <div class="grid4">
+        <div class="card pad stat hot"><span>Darslar</span><b>${done.length}<small>/ ${open.length}</small></b><div class="bar" style="margin:8px 0 4px;background:rgba(0,0,0,.08)"><i style="width:${open.length ? done.length / open.length * 100 : 0}%"></i></div><span class="mut" style="font-size:13px">${open.length ? Math.round(done.length / open.length * 100) : 0}% tugatildi</span></div>
+        <div class="card pad stat"><span>Vazifalar</span><b>${T.length}<small>ta</small></b><span class="mut" style="font-size:13px">Baholangan: ${g.length}</span></div>
+        <div class="card pad stat"><span>O'rtacha baho</span><b>${avg}<small>/ 10</small></b><span class="mut" style="font-size:13px">${g.length ? "Vazifalar bo'yicha" : "Hali baho yo'q"}</span></div>
+        <div class="card pad stat"><span>Obuna</span><b>${left}<small>kun</small></b><span class="mut" style="font-size:13px">${D.access.klub ? esc(D.access.tugash.split(" ")[0]) + " gacha" : "Faol obuna yo'q"}</span></div>
+      </div>
+      <div class="list">
+        <a class="li" href="#obuna"><span class="ii" style="background:var(--orsoft);color:var(--orink)">${IC.crown}</span><span><b>AI Klub obunasi</b><small>${D.access.klub ? esc(D.access.tugash.split(" ")[0]) + " gacha faol" : "Barcha kurs va efirlarni ochish"}</small></span>${IC.chev}</a>
+        <a class="li" href="#vazifalar"><span class="ii" style="background:var(--blueb);color:var(--blue)">${IC.chart}</span><span><b>Natijalar va vazifalar</b><small>Topshirilgan vazifalar va baholar</small></span>${IC.chev}</a>
+        <a class="li" href="${bot()}" target="_blank" rel="noopener"><span class="ii" style="background:var(--okb);color:var(--ok)">${IC.chat}</span><span><b>Mentorga savol</b><small>Botda «💬 Savol berish»</small></span>${IC.chev}</a>
+        <a class="li" href="https://t.me/mot_075" target="_blank" rel="noopener"><span class="ii">${IC.user}</span><span><b>Xusniddin bilan bog'lanish</b><small>@mot_075</small></span>${IC.chev}</a>
+      </div>
+      <h3 class="sec">Sozlamalar</h3>
+      <div class="card pad" style="display:grid;gap:14px;max-width:640px">
         <label>Ism familiya<input id="pi" value="${esc(u.ism)}"></label>
-        <label>Telefon<input value="${esc(u.telefon || "ulanmagan — botda «Raqamni yuborish»")}" disabled></label>
-        <button class="btn p" id="ps" style="width:max-content">Saqlash</button></div>
-      <div class="card pad" style="display:grid;gap:12px;align-content:start"><b>Hisob</b>
-        <div class="row"><span class="mut">Telegram</span><span class="chip g sp">Ulangan</span></div>
-        <div class="row"><span class="mut">Obuna</span><span class="sp">${D.access.klub ? "AI Klub · " + esc(D.access.tugash) : "yo'q"}</span></div>
-        <a class="btn g" href="https://t.me/${esc(D.bot)}" target="_blank" rel="noopener">Botni ochish</a>
-        <button class="btn bad" id="lo">${IC.out.replace("<svg", '<svg style="width:18px;height:18px"')} Hisobdan chiqish</button></div></div>`;
+        <label>Telefon<input value="${esc(u.telefon || "ulanmagan — botda «📱 Raqamni yuborish»")}" disabled></label>
+        <div class="row"><button class="btn p" id="ps">Saqlash</button><button class="btn bad sp" id="lo">${IC.out.replace("<svg", '<svg style="width:18px;height:18px"')} Hisobdan chiqish</button></div></div>`;
     $("#ps").onclick = async () => { const n = $("#pi").value.trim(); if (n.length < 2) return; await call("profile", { ism: n }); D.user.ism = n; toast("Saqlandi ✓"); shell(); route(); };
-    $("#lo").onclick = async () => { try { await call("logout"); } catch (e) {} XT.setToken(""); location.reload(); };
+    $("#lo").onclick = () => location.hash = "chiqish";
   }
 
   boot();

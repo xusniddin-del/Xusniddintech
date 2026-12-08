@@ -177,7 +177,7 @@ function api(d) {
     const tops = rows("Topshiriqlar").filter(t => String(t.tg_id) === String(u.id)).map(clip);
     const ef = rows("Efirlar").map(clip).sort((x, y) => new Date(y.sana) - new Date(x.sana));
     return {
-      ok: true, user: u, access: acc, tariflar: TARIFLAR, bot: botName(), karta: prop("KARTA"),
+      ok: true, user: u, access: acc, tariflar: TARIFLAR, bot: botName(), karta: prop("KARTA"), tezcheck: tcOn(),
       kurslar: kurslar.map(k => ({
         id: k.id, nom: k.nom, tavsif: k.tavsif, ochiq: canSee(acc, k.id),
         darslar: darslar.filter(x => x.kurs_id === k.id).map(x => {

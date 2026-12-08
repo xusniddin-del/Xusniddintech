@@ -26,7 +26,7 @@
   window.XT_DEMO = (a, p) => {
     if (a === "loginStart") return wait({ ok: true, code: "demo", link: "#" });
     if (a === "loginCheck") return wait(++polls > 1 ? { ok: true, st: "ok", token: "demo" } : { ok: true, st: "wait" });
-    if (a === "me") return wait({ ok: true, user, access: { klub: true, tugash: new Date(d(18)).toLocaleDateString("ru-RU") + " 09:00", kurslar: ["*"] }, tariflar: T, bot: "xusniddintech_kabinet_bot", karta: "8600 •••• •••• 9012 · Xusniddin S.",
+    if (a === "me") return wait({ ok: true, user, access: { klub: true, tugash: new Date(d(18)).toLocaleDateString("ru-RU") + " 09:00", kurslar: ["*"] }, tariflar: T, bot: "xusniddintech_kabinet_bot", karta: "", tezcheck: true,
       kurslar: S.kurslar.map(k => ({ id: k.id, nom: k.nom, tavsif: k.tavsif, ochiq: true, darslar: S.darslar.filter(x => x.kurs_id === k.id).map(x => ({ id: x.id, nom: x.nom, daqiqa: x.daqiqa, bepul: x.bepul, ochiq: true, youtube: x.youtube, vazifa: x.vazifa, tugadi: S.progress.includes(x.id) })) })),
       topshiriqlar: S.tops, efirlar: S.efirlar });
     if (a === "done") { S.progress.push(p.dars); return wait({ ok: true }); }

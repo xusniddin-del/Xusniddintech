@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin — Xusniddin Tech</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0a0a0b">
+<meta name="theme-color" content="#131313">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,700&family=JetBrains+Mono:wght@600;700&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../panel.css">
 <style>
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .tools input,.tools select{width:auto;min-width:200px;flex:1 1 200px}
-.seg{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--card);border:1px solid var(--line);flex-wrap:wrap}
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--card);flex-wrap:wrap}
 .seg button{min-height:34px;padding:0 12px;border:0;border-radius:9px;background:none;color:var(--mut);font:600 13px var(--body);cursor:pointer}
-.seg button[aria-pressed=true]{background:var(--ink);color:#111}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--wrap)}
 .kcard{display:grid;gap:10px}
-.dl{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.dl{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--wrap);border:1px solid var(--line)}
 .dl .n{font:700 13px var(--mono);color:var(--mut)}
 .form2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.form2 .w{grid-column:1/-1}
 @media(max-width:600px){.form2{grid-template-columns:1fr}}
@@ -49,20 +49,23 @@
   function shell() {
     const pend = A.tolovlar.filter(p => p.holat === "Kutilmoqda").length, yangi = A.arizalar.filter(a => a.holat === "Yangi").length, tek = A.topshiriqlar.filter(t => t.holat !== "Baholandi").length;
     const cnt = { arizalar: yangi, tolovlar: pend, vazifalar: tek };
-    root.innerHTML = `<div class="app"><aside class="side" id="side">
-      <a class="logo" href="../"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h4l6 9-6 9H7l6-9z"/></svg>xusniddin<span>tech</span></a>
-      <nav class="nav"><span class="h">Admin</span>${NAV.map(([k, t, i]) => `<button data-v="${k}">${i}${t}${cnt[k] ? `<span class="n">${cnt[k]}</span>` : ""}</button>`).join("")}
-      <span class="h">Boshqa</span><button onclick="location.href='../kabinet/'+location.search">${IC.user}O'quvchi kabineti</button></nav>
-      <div class="who"><div class="av">${esc(ME.user.ism[0])}</div><div style="min-width:0"><b>${esc(ME.user.ism)}</b><small>Admin</small></div></div></aside>
-      <main class="main"><div class="top"><button class="burger" id="bg" aria-label="Menyu">${IC.menu}</button><h1 id="ttl"></h1><div class="r"><button class="btn g sm" id="rf">↻ Yangilash</button></div></div><div class="view" id="v"></div></main></div>`;
-    $("#bg").onclick = () => $("#side").classList.toggle("open");
+    XT.shell(root, {
+      user: ME.user, role: "Admin",
+      groups: [
+        { h: "Boshqaruv", items: NAV.slice(0, 5).map(([k, t, i]) => [k, t, i, cnt[k] ? `<span class="n">${cnt[k]}</span>` : ""]) },
+        { h: "Kontent", items: NAV.slice(5).map(([k, t, i]) => [k, t, i]).concat([["kabinet", "O'quvchi kabineti", IC.user]]) }
+      ],
+      right: `<button class="tb" id="rf">↻ Yangilash</button>`,
+      menu: [["../kabinet/" + location.search, "O'quvchi kabineti", IC.user], ["#chiqish", "Hisobdan chiqish", IC.out]]
+    });
     $("#rf").onclick = async () => { $("#rf").disabled = true; await reload(); toast("Yangilandi"); };
-    root.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { location.hash = b.dataset.v; $("#side").classList.remove("open"); });
   }
   addEventListener("hashchange", () => A && route());
   function route() {
     const v = location.hash.slice(1) || "dash";
-    root.querySelectorAll("[data-v]").forEach(x => x.setAttribute("aria-current", x.dataset.v === v));
+    if (v === "kabinet") return location.href = "../kabinet/" + location.search;
+    if (v === "chiqish") { call("logout").catch(() => {}).finally(() => { XT.setToken(""); location.hash = ""; location.reload(); }); return; }
+    XT.mark(v);
     $("#ttl").textContent = (NAV.find(n => n[0] === v) || NAV[0])[1];
     const V = $("#v"); ({ dash, arizalar, tolovlar, users, vazifalar, kurslar, efirlar, xabar }[v] || dash)(V);
   }

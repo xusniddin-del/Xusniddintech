@@ -60,9 +60,40 @@ window.XT = (() => {
     });
   }
 
+  /* Tungi/kunduzgi rejim (faqat kontent qismi) */
+  const theme = t => { if (t) { try { localStorage.setItem("xt-theme", t); } catch (e) {} } let v = t; if (!v) { try { v = localStorage.getItem("xt-theme"); } catch (e) {} } document.documentElement.dataset.theme = v === "dark" ? "dark" : "light"; return v; };
+  theme();
+
+  /* Umumiy qobiq: chapda qora menyu, yuqorida panel */
+  function shell(root, o) {
+    const u = o.user, ini = esc((u.ism || "?").trim()[0] || "?");
+    const it = ([k, t, i, x]) => `<button data-v="${k}">${i}${t}${x || ""}</button>`;
+    root.innerHTML = `<div class="app">
+      <aside class="side" id="side">
+        <a class="logo" href="../"><svg viewBox="0 0 16 22" fill="currentColor"><path d="M2 1h5l8 10-8 10H2l8-10z"/></svg>xusniddin<span>tech</span></a>
+        ${o.pick ? `<a class="pick" href="${o.pick.href}"><span class="pl">${IC.plus}</span><span style="min-width:0"><b>${esc(o.pick.t)}</b><small>${esc(o.pick.s)}</small></span>${IC.chev}</a>` : ""}
+        ${o.groups.map(g => `<nav class="grp nav"><span class="h">${g.h}</span>${g.items.map(it).join("")}</nav>`).join("")}
+        <div class="who"><div class="av">${ini}</div><div style="min-width:0"><b>${esc(u.ism)}</b><small>${esc(o.role || "")}</small></div></div>
+      </aside>
+      <main class="main"><div class="top"><button class="tb ic burger" id="bg" aria-label="Menyu">${IC.menu}</button><h1 id="ttl"></h1>
+        <div class="r">${o.right || ""}
+          <button class="tb ic" id="thm" aria-label="Tungi rejim">${IC.moon}</button>
+          <div style="position:relative"><button class="tb me" id="meb" aria-label="Hisob"><span class="av">${ini}</span>${IC.down}</button>
+            <div class="pop" id="mep" hidden><div class="row" style="gap:10px;margin-bottom:10px"><div class="av">${ini}</div><div style="min-width:0"><b style="display:block">${esc(u.ism)}</b><small class="mut">${u.username ? "@" + esc(u.username) : esc(o.role || "")}</small></div></div>
+              <div class="list" style="border-radius:14px">${(o.menu || []).map(m => `<a class="li" style="padding:11px 14px" href="${m[0]}" ${m[3] || ""}><span class="ii" style="width:30px;height:30px">${m[2]}</span><b style="font-size:14px">${m[1]}</b></a>`).join("")}</div></div></div>
+        </div></div><div class="view"><div class="sheet" id="v"></div></div></main>
+    </div>`;
+    $("#bg").onclick = () => $("#side").classList.toggle("open");
+    $("#thm").onclick = () => theme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+    $("#meb").onclick = e => { e.stopPropagation(); $("#mep").hidden = !$("#mep").hidden; };
+    document.addEventListener("click", e => { const p = $("#mep"); if (p && !p.contains(e.target)) p.hidden = true; });
+    root.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { location.hash = b.dataset.v; $("#side").classList.remove("open"); });
+  }
+  const mark = v => document.querySelectorAll("[data-v]").forEach(x => x.setAttribute("aria-current", x.dataset.v === v));
+
   if (DEMO) addEventListener("DOMContentLoaded", () => { const d = document.createElement("div"); d.className = "demo"; d.textContent = "DEMO rejim"; document.body.append(d); });
 
-  return { call, setToken, get token() { return token; }, DEMO, esc, som, date, day, $, toast, login };
+  return { shell, mark, theme, call, setToken, get token() { return token; }, DEMO, esc, som, date, day, $, toast, login };
 })();
 
 /* Ikonkalar */
@@ -78,5 +109,21 @@ const IC = {
   send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>',
   out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
   lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="m6 9 6 6 6-6"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+  bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>',
+  flame: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4 0 7-3 7-7 0-5-5-8-5-13-3 2-5 5-5 8-1-1-2-2-2-4-2 2-3 5-3 9 0 4 3 7 8 7z"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>',
+  okc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>',
+  gift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>',
+  crown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 7 4 4 5-7 5 7 4-4-2 12H5z"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.2L3 21l1.8-6.4A8 8 0 1 1 21 12z"/></svg>',
+  play: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+  chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  badge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 8 5-3 5 3-1.5-8"/></svg>',
   menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
 };
