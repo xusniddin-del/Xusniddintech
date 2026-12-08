@@ -22,6 +22,23 @@
 @media(max-width:600px){.form2{grid-template-columns:1fr}}
 .pay{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
 .chek{max-width:100%;border-radius:12px;border:1px solid var(--line)}
+.bars{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;align-items:end;height:220px;padding-top:26px;border-bottom:1px solid var(--line)}
+.bars .c{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.bars .c i{display:block;width:min(46px,70%);min-height:2px;background:var(--or);border-radius:4px 4px 0 0}
+.bars .c:hover i{filter:brightness(1.1)}
+.bars .c .v{position:absolute;top:-24px;font-size:12px;font-weight:700;white-space:nowrap;opacity:0;transition:opacity .15s}
+.bars .c:hover .v,.bars .c.last .v{opacity:1}
+.bars .c.last i{background:var(--or)}.bars .c:not(.last) i{background:color-mix(in srgb,var(--or) 55%,var(--card2))}
+.bx{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;margin-top:8px;font-size:12px;color:var(--mut);text-align:center}
+.hb{display:grid;gap:12px}
+.hb .r2{display:grid;grid-template-columns:minmax(120px,190px) 1fr auto;gap:12px;align-items:center;font-size:14px}
+.hb .tr{height:12px;border-radius:0 4px 4px 0;background:var(--card2)}.hb .tr i{display:block;height:100%;background:var(--or);border-radius:0 4px 4px 0;min-width:2px}
+.fn{display:grid;gap:10px}
+.fn .st2{display:grid;grid-template-columns:minmax(120px,160px) 1fr 80px;gap:14px;align-items:center}
+.fn .tr{height:38px;border-radius:0 8px 8px 0;background:var(--card2);overflow:hidden}.fn .tr i{display:flex;align-items:center;height:100%;padding-left:12px;background:var(--or);color:#fff;font-weight:800;min-width:42px;border-radius:0 8px 8px 0}
+.fn .pc{text-align:right;font-weight:700}.fn .pc small{display:block;font-weight:500;color:var(--mut);font-size:12px}
+@media(max-width:700px){.fn .st2{grid-template-columns:1fr 70px}.fn .st2>b{grid-column:1/-1}.hb .r2{grid-template-columns:1fr auto}.hb .r2 .tr{grid-column:1/-1;grid-row:2}}
+.ucard .grid4 .stat b{font-size:30px}
 </style>
 </head>
 <body>
@@ -34,7 +51,7 @@
   const { call, esc, som, date, day, $, toast } = XT;
   const root = document.getElementById("root");
   let A = null, ME = null;
-  const NAV = [["dash", "Umumiy", IC.sun], ["arizalar", "Arizalar", IC.inbox], ["tolovlar", "To'lovlar", IC.card], ["users", "O'quvchilar", IC.users], ["vazifalar", "Vazifalar", IC.task], ["kurslar", "Kurslar va darslar", IC.book], ["efirlar", "Efirlar", IC.live], ["xabar", "Xabar yuborish", IC.send]];
+  const NAV = [["dash", "Umumiy", IC.sun], ["daromad", "Daromad va voronka", IC.chart], ["arizalar", "Arizalar", IC.inbox], ["tolovlar", "To'lovlar", IC.card], ["users", "O'quvchilar", IC.users], ["vazifalar", "Vazifalar", IC.task], ["kurslar", "Kurslar va darslar", IC.book], ["efirlar", "Efirlar", IC.live], ["promo", "Promokodlar", IC.gift], ["eslatma", "Avto-eslatmalar", IC.bell], ["xabar", "Xabar yuborish", IC.send]];
 
   async function boot() {
     if (!XT.token && !XT.DEMO) return XT.login(root, "Admin <span class='it'>panel</span>", "Faqat adminlar uchun. Telegram orqali kiring.");
@@ -52,8 +69,8 @@
     XT.shell(root, {
       user: ME.user, role: "Admin",
       groups: [
-        { h: "Boshqaruv", items: NAV.slice(0, 5).map(([k, t, i]) => [k, t, i, cnt[k] ? `<span class="n">${cnt[k]}</span>` : ""]) },
-        { h: "Kontent", items: NAV.slice(5).map(([k, t, i]) => [k, t, i]).concat([["kabinet", "O'quvchi kabineti", IC.user]]) }
+        { h: "Boshqaruv", items: NAV.slice(0, 6).map(([k, t, i]) => [k, t, i, cnt[k] ? `<span class="n">${cnt[k]}</span>` : ""]) },
+        { h: "Kontent va avtomatika", items: NAV.slice(6).map(([k, t, i]) => [k, t, i]).concat([["kabinet", "O'quvchi kabineti", IC.user]]) }
       ],
       right: `<button class="tb" id="rf">↻ Yangilash</button>`,
       menu: [["../kabinet/" + location.search, "O'quvchi kabineti", IC.user], ["#chiqish", "Hisobdan chiqish", IC.out]]
@@ -67,7 +84,7 @@
     if (v === "chiqish") { call("logout").catch(() => {}).finally(() => { XT.setToken(""); location.hash = ""; location.reload(); }); return; }
     XT.mark(v);
     $("#ttl").textContent = (NAV.find(n => n[0] === v) || NAV[0])[1];
-    const V = $("#v"); ({ dash, arizalar, tolovlar, users, vazifalar, kurslar, efirlar, xabar }[v] || dash)(V);
+    const V = $("#v"); ({ dash, daromad, arizalar, tolovlar, users, vazifalar, kurslar, efirlar, promo, eslatma, xabar }[v] || dash)(V);
   }
   const uName = id => { const u = A.users.find(x => String(x.id) === String(id)); return u ? u.ism : id; };
   const tarif = id => (A.tariflar.find(t => t.id === id) || { nom: id }).nom;
@@ -82,14 +99,14 @@
     const now = new Date(), month = A.tolovlar.filter(p => p.holat === "Tasdiqlandi" && new Date(p.sana).getMonth() === now.getMonth() && new Date(p.sana).getFullYear() === now.getFullYear());
     const klub = new Set(A.obunalar.filter(o => o.tur === "klub" && new Date(o.tugash) >= now).map(o => String(o.tg_id))).size;
     V.innerHTML = `<div class="grid4">
-      <div class="card pad stat"><span class="mono">ARIZALAR</span><b>${A.arizalar.length}</b><span class="mut">${A.arizalar.filter(a => a.holat === "Yangi").length} ta yangi</span></div>
-      <div class="card pad stat"><span class="mono">FOYDALANUVCHILAR</span><b>${A.users.length}</b><span class="mut">botga kirgan</span></div>
-      <div class="card pad stat"><span class="mono">KLUB A'ZOLARI</span><b>${klub}</b><span class="mut">faol obuna</span></div>
-      <div class="card pad stat"><span class="mono">SHU OY TUSHUM</span><b style="font-size:26px">${som(month.reduce((s, p) => s + Number(p.summa || 0), 0))}</b><span class="mut">${month.length} ta to'lov</span></div></div>
+      <div class="card pad stat"><span>Arizalar</span><b>${A.arizalar.length}</b><span class="mut">${A.arizalar.filter(a => a.holat === "Yangi").length} ta yangi</span></div>
+      <div class="card pad stat"><span>Foydalanuvchilar</span><b>${A.users.length}</b><span class="mut">botga kirgan</span></div>
+      <div class="card pad stat"><span>Klub a'zolari</span><b>${klub}</b><span class="mut">faol obuna</span></div>
+      <div class="card pad stat"><span>Shu oy tushum</span><b style="font-size:26px">${som(month.reduce((s, p) => s + Number(p.summa || 0), 0))}</b><span class="mut">${month.length} ta to'lov</span></div></div>
       <div class="grid2"><div class="card pad"><div class="row"><b>Kutilayotgan to'lovlar</b><a class="sp btn g sm" href="#tolovlar">Hammasi</a></div>${list(A.tolovlar.filter(p => p.holat === "Kutilmoqda").slice(-5).reverse(), p => `<b>${esc(p.ism)}</b> · ${esc(tarif(p.tarif))}<br><span class="mut">${som(p.summa)} · ${esc(date(p.sana))}</span>`)}</div>
       <div class="card pad"><div class="row"><b>Yangi arizalar</b><a class="sp btn g sm" href="#arizalar">Hammasi</a></div>${list(A.arizalar.filter(a => a.holat === "Yangi").slice(-5).reverse(), a => `<b>${esc(a.ism)}</b> · ${esc(a.telefon)}<br><span class="mut">${esc(a.kurs)}</span>`)}</div></div>`;
   }
-  const list = (arr, f) => arr.length ? `<div style="display:grid;gap:10px;margin-top:12px">${arr.map(x => `<div style="padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)">${f(x)}</div>`).join("")}</div>` : `<p class="mut" style="margin-top:12px">Hozircha yo'q</p>`;
+  const list = (arr, f) => arr.length ? `<div style="display:grid;gap:10px;margin-top:12px">${arr.map(x => `<div style="padding:10px 12px;border-radius:12px;background:var(--wrap);border:1px solid var(--line)">${f(x)}</div>`).join("")}</div>` : `<p class="mut" style="margin-top:12px">Hozircha yo'q</p>`;
 
   function arizalar(V) {
     const H = ["Yangi", "Bog'lanildi", "Yozildi", "Rad etdi"];
@@ -99,19 +116,21 @@
       $("#tb").innerHTML = R.length ? R.map(a => `<tr><td data-l="Ism"><b>${esc(a.ism)}</b><div class="mut" style="font-size:12px">${esc(a.yosh)} yosh${a.ota_ona ? " · ota-ona: " + esc(a.ota_ona) : ""}</div></td><td data-l="Telefon"><a href="tel:${esc(a.telefon)}" style="white-space:nowrap">${esc(a.telefon)}</a></td><td data-l="Kurs">${esc(a.kurs)}<div class="mut" style="font-size:12px">${a.format === "onlayn" ? "Onlayn" : "Oflayn"}${a.vaqt ? " · " + esc(a.vaqt) : ""}</div></td><td data-l="Sana" class="mut">${esc(day(a.sana))}</td><td data-l="Holat"><select data-id="${esc(a.id)}" style="min-height:36px;width:auto">${H.map(h => `<option ${h === a.holat ? "selected" : ""}>${h}</option>`).join("")}</select></td></tr>`).join("") : `<tr><td colspan="5" class="empty">Ariza yo'q</td></tr>`;
       $("#tb").querySelectorAll("select").forEach(s => s.onchange = async () => { const a = A.arizalar.find(x => x.id === s.dataset.id); a.holat = s.value; await call("arizaSet", { id: a.id, holat: a.holat, izoh: a.izoh || "" }); toast("Saqlandi"); shell(); route(); });
     };
-    V.innerHTML = `<div class="tools"><div class="seg" id="sg">${["all", ...H].map(h => `<button data-f="${h}" aria-pressed="${h === "all"}">${h === "all" ? "Hammasi" : h}</button>`).join("")}</div><input id="q" placeholder="Ism, telefon yoki kurs bo'yicha qidirish"></div>
+    V.innerHTML = `<div class="tools"><div class="seg" id="sg">${["all", ...H].map(h => `<button data-f="${h}" aria-pressed="${h === "all"}">${h === "all" ? "Hammasi" : h}</button>`).join("")}</div><input id="q" placeholder="Ism, telefon yoki kurs bo'yicha qidirish">${xBtn("xa")}</div>
       <div class="card tw"><table class="stack"><thead><tr><th>Ism</th><th>Telefon</th><th>Kurs</th><th>Sana</th><th>Holat</th></tr></thead><tbody id="tb"></tbody></table></div>`;
     $("#sg").onclick = e => { const b = e.target.closest("button"); if (!b) return; f = b.dataset.f; $("#sg").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); };
     $("#q").oninput = e => { q = e.target.value.toLowerCase(); draw(); };
+    $("#xa").onclick = exp.arizalar;
     draw();
   }
 
   function tolovlar(V) {
     const P = A.tolovlar.slice().sort((a, b) => new Date(b.sana) - new Date(a.sana));
     const pend = P.filter(p => p.holat === "Kutilmoqda"), rest = P.filter(p => p.holat !== "Kutilmoqda");
-    V.innerHTML = `<div class="card pad" style="display:grid;gap:12px"><b>Kutilmoqda (${pend.length})</b>${pend.length ? pend.map(p => `<div class="pay" style="padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)"><div><b>${esc(p.ism)}</b> · ${esc(tarif(p.tarif))}<br><span class="mut">${som(p.summa)} · ${esc(date(p.sana))}</span></div><div class="row"><button class="btn g sm" data-c="${esc(p.id)}">Chek</button><button class="btn ok sm" data-a="${esc(p.id)}">✓ Tasdiqlash</button><button class="btn bad sm" data-r="${esc(p.id)}">Rad</button></div></div>`).join("") : `<p class="mut">Kutilayotgan to'lov yo'q</p>`}</div>
-      <div class="card tw"><table class="stack"><thead><tr><th>O'quvchi</th><th>Tarif</th><th>Summa</th><th>Sana</th><th>Holat</th></tr></thead><tbody>${rest.map(p => `<tr><td data-l="O'quvchi">${esc(p.ism)}</td><td data-l="Tarif">${esc(tarif(p.tarif))}</td><td data-l="Summa" style="white-space:nowrap">${som(p.summa)}</td><td data-l="Sana" class="mut">${esc(day(p.sana))}</td><td data-l="Holat"><span class="chip ${p.holat === "Tasdiqlandi" ? "g" : "r"}">${esc(p.holat)}</span></td></tr>`).join("") || `<tr><td colspan="5" class="empty">Hali to'lov yo'q</td></tr>`}</tbody></table></div>`;
+    V.innerHTML = `<div class="row">${A.tezcheck ? `<span class="chip g">${IC.okc}TezCheck ulangan — to'lovlar avtomatik tasdiqlanadi</span>` : ""}<span class="sp">${xBtn("xp")}</span></div><div class="card pad" style="display:grid;gap:12px"><b>Chek bilan, tasdiqlash kerak (${pend.length})</b>${pend.length ? pend.map(p => `<div class="pay" style="padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)"><div><b>${esc(p.ism)}</b> · ${esc(tarif(p.tarif))}<br><span class="mut">${som(p.summa)} · ${esc(date(p.sana))}</span></div><div class="row"><button class="btn g sm" data-c="${esc(p.id)}">Chek</button><button class="btn ok sm" data-a="${esc(p.id)}">✓ Tasdiqlash</button><button class="btn bad sm" data-r="${esc(p.id)}">Rad</button></div></div>`).join("") : `<p class="mut">Kutilayotgan to'lov yo'q</p>`}</div>
+      <div class="card tw"><table class="stack"><thead><tr><th>O'quvchi</th><th>Tarif</th><th>Summa</th><th>Sana</th><th>Holat</th></tr></thead><tbody>${rest.map(p => `<tr><td data-l="O'quvchi">${esc(p.ism)}</td><td data-l="Tarif">${esc(tarif(p.tarif))}<div class="mut" style="font-size:12px">${String(p.chek).indexOf("tc:") === 0 ? "TezCheck" : "Chek"}${/promo:/.test(p.izoh) ? " · 🎟 " + esc(String(p.izoh).match(/promo:(\S+)/)[1]) : ""}</div></td><td data-l="Summa" style="white-space:nowrap">${som(p.summa)}</td><td data-l="Sana" class="mut">${esc(day(p.sana))}</td><td data-l="Holat"><span class="chip ${p.holat === "Tasdiqlandi" ? "g" : p.holat === "To'lanmoqda" ? "o" : "r"}">${esc(p.holat)}</span></td></tr>`).join("") || `<tr><td colspan="5" class="empty">Hali to'lov yo'q</td></tr>`}</tbody></table></div>`;
     V.querySelectorAll("[data-a],[data-r]").forEach(b => b.onclick = async () => { b.disabled = true; const ok = !!b.dataset.a; const r = await call("payDecide", { id: b.dataset.a || b.dataset.r, ok }); toast(r.ok ? (ok ? "Tasdiqlandi, o'quvchiga xabar ketdi" : "Rad etildi") : "Allaqachon ko'rilgan"); reload(); });
+    $("#xp").onclick = exp.tolovlar;
     V.querySelectorAll("[data-c]").forEach(b => b.onclick = async () => { b.disabled = true; const r = await call("chek", { id: b.dataset.c }); b.disabled = false; if (!r.ok) return toast("Chek ochilmadi"); modal(`<div class="row"><b>Chek</b><button class="btn g sm sp" data-x>Yopish</button></div><img class="chek" src="${r.img}" alt="Chek">`); });
   }
 
@@ -119,11 +138,13 @@
     let q = "";
     const draw = () => {
       const U = A.users.filter(u => !q || (u.ism + u.username + u.telefon + u.id).toLowerCase().includes(q)).sort((a, b) => new Date(b.sana) - new Date(a.sana));
-      $("#tb").innerHTML = U.map(u => { const ac = active(u.id); return `<tr><td data-l="Ism"><b>${esc(u.ism)}</b><div class="mut" style="font-size:12px">${u.username ? "@" + esc(u.username) : ""} · ${esc(u.id)}</div></td><td data-l="Telefon" style="white-space:nowrap">${esc(u.telefon || "—")}</td><td data-l="Kirish">${ac.length ? ac.map(o => `<span class="chip g" style="margin:2px">${o.tur === "klub" ? "Klub · " + esc(day(o.tugash)) : esc(o.kurs_id)}</span>`).join("") : '<span class="mut">yo\'q</span>'}</td><td data-l="Qo'shilgan" class="mut">${esc(day(u.sana))}</td><td><button class="btn g sm" data-g="${esc(u.id)}">Kirish berish</button></td></tr>`; }).join("") || `<tr><td colspan="5" class="empty">Hali hech kim botga kirmagan</td></tr>`;
+      $("#tb").innerHTML = U.map(u => { const ac = active(u.id); return `<tr><td data-l="Ism"><button class="btn g sm" style="min-height:0;padding:4px 10px;box-shadow:none" data-uc="${esc(u.id)}">${esc(u.ism)}</button><div class="mut" style="font-size:12px">${u.username ? "@" + esc(u.username) : ""} · ${esc(u.id)}</div></td><td data-l="Telefon" style="white-space:nowrap">${esc(u.telefon || "—")}</td><td data-l="Kirish">${ac.length ? ac.map(o => `<span class="chip g" style="margin:2px">${o.tur === "klub" ? "Klub · " + esc(day(o.tugash)) : esc(o.kurs_id)}</span>`).join("") : '<span class="mut">yo\'q</span>'}</td><td data-l="Qo'shilgan" class="mut">${esc(day(u.sana))}</td><td><button class="btn g sm" data-g="${esc(u.id)}">Kirish berish</button></td></tr>`; }).join("") || `<tr><td colspan="5" class="empty">Hali hech kim botga kirmagan</td></tr>`;
       $("#tb").querySelectorAll("[data-g]").forEach(b => b.onclick = () => grantModal(b.dataset.g));
+      $("#tb").querySelectorAll("[data-uc]").forEach(b => b.onclick = () => ucard(b.dataset.uc));
     };
-    V.innerHTML = `<div class="tools"><input id="q" placeholder="Ism, @username, telefon yoki ID"></div><div class="card tw"><table class="stack"><thead><tr><th>O'quvchi</th><th>Telefon</th><th>Kirish</th><th>Qo'shilgan</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>`;
+    V.innerHTML = `<div class="tools"><input id="q" placeholder="Ism, @username, telefon yoki ID">${xBtn("xu")}</div><div class="card tw"><table class="stack"><thead><tr><th>O'quvchi</th><th>Telefon</th><th>Kirish</th><th>Qo'shilgan</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>`;
     $("#q").oninput = e => { q = e.target.value.toLowerCase(); draw(); };
+    $("#xu").onclick = exp.users;
     draw();
   }
   function grantModal(id) {
@@ -140,7 +161,8 @@
 
   function vazifalar(V) {
     const L = A.darslar, T = A.topshiriqlar.slice().sort((a, b) => (a.holat === "Baholandi") - (b.holat === "Baholandi") || new Date(b.sana) - new Date(a.sana));
-    V.innerHTML = T.length ? T.map(t => { const d = L.find(x => x.id === t.dars_id); return `<div class="card pad" style="display:grid;gap:10px"><div class="row"><b>${esc(t.ism)}</b><span class="mut">· ${esc(d ? d.nom : t.dars_id)}</span><span class="chip ${t.holat === "Baholandi" ? "g" : "o"} sp">${esc(t.holat)}${t.baho ? " · " + esc(t.baho) + "/10" : ""}</span></div><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(t.javob)}</p><div class="row"><input type="number" min="0" max="10" placeholder="Baho /10" value="${esc(t.baho)}" style="width:110px" data-b="${esc(t.id)}"><input placeholder="Izoh (o'quvchiga boradi)" value="${esc(t.izoh)}" style="flex:1 1 220px" data-i="${esc(t.id)}"><button class="btn p sm" data-s="${esc(t.id)}">Baholash</button></div></div>`; }).join("") : `<div class="card empty">Hali vazifa topshirilmagan</div>`;
+    V.innerHTML = T.length ? T.map(t => { const d = L.find(x => x.id === t.dars_id); return `<div class="card pad" style="display:grid;gap:10px"><div class="row"><button class="btn g sm" style="min-height:0;padding:4px 10px;box-shadow:none" data-uc="${esc(t.tg_id)}">${esc(t.ism)}</button><span class="mut">· ${esc(d ? d.nom : t.dars_id)}</span><span class="chip ${t.holat === "Baholandi" ? "g" : "o"} sp">${esc(t.holat)}${t.baho ? " · " + esc(t.baho) + "/10" : ""}</span></div><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(t.javob)}</p><div class="row"><input type="number" min="0" max="10" placeholder="Baho /10" value="${esc(t.baho)}" style="width:110px" data-b="${esc(t.id)}"><input placeholder="Izoh (o'quvchiga boradi)" value="${esc(t.izoh)}" style="flex:1 1 220px" data-i="${esc(t.id)}"><button class="btn p sm" data-s="${esc(t.id)}">Baholash</button></div></div>`; }).join("") : `<div class="card empty">Hali vazifa topshirilmagan</div>`;
+    V.querySelectorAll("[data-uc]").forEach(b => b.onclick = () => ucard(b.dataset.uc));
     V.querySelectorAll("[data-s]").forEach(b => b.onclick = async () => { const id = b.dataset.s, baho = V.querySelector(`[data-b="${id}"]`).value, izoh = V.querySelector(`[data-i="${id}"]`).value; if (baho === "") return toast("Bahoni yozing"); b.disabled = true; await call("grade", { id, baho, izoh }); toast("Baholandi, o'quvchiga xabar ketdi"); reload(); });
   }
 
@@ -157,11 +179,11 @@
     V.querySelectorAll("[data-ed]").forEach(b => b.onclick = () => editD(A.darslar.find(d => d.id === b.dataset.ed)));
   }
   function form(sheet, row, fields, title) {
-    modal(`<div class="row"><b>${title}</b><button class="btn g sm sp" data-x>Yopish</button></div><div class="form2">${fields.map(([k, l, t, w]) => t === "check" ? `<label class="${w || ""}" style="flex-direction:row;display:flex;align-items:center;gap:10px"><input type="checkbox" id="f_${k}" style="width:20px;min-height:20px" ${row[k] === true || row[k] === "TRUE" ? "checked" : ""}>${l}</label>` : t === "area" ? `<label class="w">${l}<textarea id="f_${k}">${esc(row[k])}</textarea></label>` : `<label class="${w || ""}">${l}<input id="f_${k}" type="${t || "text"}" value="${esc(t === "datetime-local" && row[k] ? new Date(new Date(row[k]) - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : row[k])}"></label>`).join("")}</div>
+    modal(`<div class="row"><b>${title}</b><button class="btn g sm sp" data-x>Yopish</button></div><div class="form2">${fields.map(([k, l, t, w]) => t === "check" ? `<label class="${w || ""}" style="flex-direction:row;display:flex;align-items:center;gap:10px"><input type="checkbox" id="f_${k}" style="width:20px;min-height:20px" ${row[k] === true || row[k] === "TRUE" ? "checked" : ""}>${l}</label>` : t === "area" ? `<label class="w">${l}<textarea id="f_${k}">${esc(row[k])}</textarea></label>` : `<label class="${w || ""}">${l}<input id="f_${k}" type="${t || "text"}" value="${esc(t === "datetime-local" && row[k] ? new Date(new Date(row[k]) - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : t === "date" && row[k] ? new Date(new Date(row[k]) - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10) : row[k])}"></label>`).join("")}</div>
       <div class="row"><button class="btn p" id="fs">Saqlash</button>${row.id ? `<button class="btn bad sp" id="fd">O'chirish</button>` : ""}</div>`, m => {
       $("#fs", m).onclick = async () => {
         const o = Object.assign({}, row); fields.forEach(([k, , t]) => { const el = $("#f_" + k, m); o[k] = t === "check" ? el.checked : t === "datetime-local" && el.value ? new Date(el.value).toISOString() : el.value.trim(); });
-        $("#fs", m).disabled = true; const r = await call("save", { sheet, row: o }); toast(r.ok ? "Saqlandi ✓" : "Xatolik"); m.remove(); reload();
+        $("#fs", m).disabled = true; const r = await call("save", { sheet, row: o }); if (!r.ok) { $("#fs", m).disabled = false; return toast(r.err || "Xatolik"); } toast("Saqlandi ✓"); m.remove(); reload();
       };
       const fd = $("#fd", m); if (fd) fd.onclick = async () => { if (!fd.dataset.s) { fd.dataset.s = 1; fd.textContent = "Aniqmi?"; return; } await call("remove", { sheet, id: row.id }); m.remove(); toast("O'chirildi"); reload(); };
     });
@@ -186,6 +208,114 @@
     let to = "students";
     $("#to").onclick = e => { const b = e.target.closest("button"); if (!b) return; to = b.dataset.t; $("#to").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); };
     $("#sb").onclick = async () => { const t = $("#tx").value.trim(); if (t.length < 3) return toast("Matnni yozing"); if (!$("#sb").dataset.s) { $("#sb").dataset.s = 1; $("#sb").textContent = "Tasdiqlang: yuborish"; return; } $("#sb").disabled = true; const r = await call("broadcast", { text: t, to }); toast(r.ok ? r.n + " kishiga yuborildi" : "Xatolik"); xabar(V); };
+  }
+
+  /* ---------- Excel (CSV) eksport ---------- */
+  function csv(name, head, rows) {
+    const q = v => { v = v == null ? "" : String(v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    const txt = "\ufeff" + [head.map(h => h[1])].concat(rows.map(r => head.map(h => typeof h[0] === "function" ? h[0](r) : r[h[0]]))).map(r => r.map(q).join(";")).join("\r\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8" }));
+    a.download = name + "-" + new Date().toISOString().slice(0, 10) + ".csv"; document.body.append(a); a.click(); a.remove();
+    toast("Yuklab olindi — Excel'da oching");
+  }
+  const xBtn = id => `<button class="btn g sm" id="${id}">⬇ Excel</button>`;
+  const exp = {
+    arizalar: () => csv("arizalar", [["ism", "Ism"], ["telefon", "Telefon"], ["yosh", "Yosh"], ["format", "Format"], ["kurs", "Kurs"], ["vaqt", "Vaqt"], ["ota_ona", "Ota-ona tel"], [r => day(r.sana), "Sana"], ["holat", "Holat"]], A.arizalar),
+    users: () => csv("oquvchilar", [["ism", "Ism"], [r => r.username ? "@" + r.username : "", "Username"], ["telefon", "Telefon"], ["id", "Telegram ID"], [r => active(r.id).map(o => o.tur === "klub" ? "Klub " + day(o.tugash) + " gacha" : o.kurs_id).join(", "), "Kirish"], [r => prog(r.id).length, "Tugatgan darslar"], [r => day(r.sana), "Qo'shilgan"], [r => day(r.oxirgi), "Oxirgi faollik"]], A.users),
+    tolovlar: () => csv("tolovlar", [["ism", "O'quvchi"], [r => tarif(r.tarif), "Tarif"], ["summa", "Summa"], [r => String(r.chek).indexOf("tc:") === 0 ? "TezCheck" : "Chek", "Usul"], ["holat", "Holat"], [r => date(r.sana), "Sana"], ["izoh", "Izoh"]], A.tolovlar)
+  };
+  const prog = id => (A.progress || []).filter(p => String(p.tg_id) === String(id));
+
+  /* ---------- O'quvchi kartasi ---------- */
+  function ucard(id) {
+    const u = A.users.find(x => String(x.id) === String(id)) || { id, ism: id }, ac = active(id), pr = prog(id);
+    const T = A.topshiriqlar.filter(t => String(t.tg_id) === String(id)), g = T.filter(t => t.baho !== "" && t.baho != null);
+    const pay = A.tolovlar.filter(p => String(p.tg_id) === String(id)).sort((a, b) => new Date(b.sana) - new Date(a.sana));
+    const paid = pay.filter(p => p.holat === "Tasdiqlandi").reduce((s, p) => s + Number(p.summa || 0), 0);
+    const dn = id2 => (A.darslar.find(d => d.id === id2) || { nom: id2 }).nom;
+    modal(`<div class="ucard" style="display:grid;gap:16px"><div class="row"><div class="av" style="width:54px;height:54px;font-size:22px">${esc((u.ism || "?")[0])}</div><div><b style="font-size:20px">${esc(u.ism)}</b><div class="mut" style="font-size:13px">${u.username ? "@" + esc(u.username) + " · " : ""}${esc(u.telefon || "tel yo'q")} · ID ${esc(u.id)}</div></div><button class="btn g sm sp" data-x>Yopish</button></div>
+      <div class="row" style="gap:6px">${ac.length ? ac.map(o => `<span class="chip g">${o.tur === "klub" ? "Klub · " + esc(day(o.tugash)) + " gacha" : esc(o.kurs_id)}</span>`).join("") : '<span class="chip r">Kirish yo\'q</span>'}<span class="chip">Oxirgi faollik: ${esc(day(u.oxirgi) || "—")}</span></div>
+      <div class="grid4"><div class="card pad stat"><span>Darslar</span><b>${pr.length}</b></div><div class="card pad stat"><span>Vazifalar</span><b>${T.length}</b></div><div class="card pad stat"><span>O'rtacha baho</span><b>${g.length ? (g.reduce((s, t) => s + Number(t.baho), 0) / g.length).toFixed(1) : "—"}</b></div><div class="card pad stat"><span>To'lagan</span><b style="font-size:20px">${som(paid)}</b></div></div>
+      <b>Tugatgan darslar</b>${pr.length ? `<div class="row" style="gap:6px">${pr.map(p => `<span class="chip">✓ ${esc(dn(p.dars_id))}</span>`).join("")}</div>` : '<p class="mut">Hali yo\'q</p>'}
+      <b>Vazifalar</b>${T.length ? T.map(t => `<div style="padding:10px 12px;border-radius:12px;background:var(--card)"><div class="row"><b style="font-size:14px">${esc(dn(t.dars_id))}</b><span class="chip ${t.holat === "Baholandi" ? "g" : "o"} sp">${esc(t.holat)}${t.baho ? " · " + esc(t.baho) + "/10" : ""}</span></div><p class="mut" style="font-size:13px;margin-top:4px;overflow-wrap:anywhere">${esc(t.javob)}</p></div>`).join("") : '<p class="mut">Hali yo\'q</p>'}
+      <b>To'lovlar</b>${pay.length ? pay.map(p => `<div class="row" style="padding:8px 12px;border-radius:12px;background:var(--card)"><span>${esc(tarif(p.tarif))} · ${som(p.summa)}</span><span class="mut" style="font-size:13px">${esc(day(p.sana))}</span><span class="chip ${p.holat === "Tasdiqlandi" ? "g" : p.holat === "Rad etildi" || p.holat === "Bekor" ? "r" : "o"} sp">${esc(p.holat)}</span></div>`).join("") : '<p class="mut">Hali yo\'q</p>'}
+      <div class="row"><button class="btn p" id="ug">Kirish berish</button><a class="btn g" href="tg://user?id=${esc(u.id)}">Telegram'da yozish</a></div></div>`, m => { $("#ug", m).onclick = () => { m.remove(); grantModal(id); }; });
+  }
+
+  /* ---------- Daromad va voronka ---------- */
+  function daromad(V) {
+    const now = new Date(), ok = A.tolovlar.filter(p => p.holat === "Tasdiqlandi");
+    const sum = a => a.reduce((s, p) => s + Number(p.summa || 0), 0);
+    const ym = d => { const x = new Date(d); return x.getFullYear() * 12 + x.getMonth(); };
+    const OY = ["Yan", "Fev", "Mar", "Apr", "May", "Iyn", "Iyl", "Avg", "Sen", "Okt", "Noy", "Dek"];
+    let span = 6;
+    const draw = () => {
+      const cur = ym(now), months = Array.from({ length: span }, (_, i) => cur - span + 1 + i);
+      const vals = months.map(m => sum(ok.filter(p => ym(p.sana) === m))), mx = Math.max(1, ...vals);
+      $("#ch").innerHTML = `<div class="bars" role="img" aria-label="Oylik tushum">${months.map((m, i) => `<div class="c ${i === span - 1 ? "last" : ""}" title="${OY[m % 12]}: ${som(vals[i])}"><span class="v">${som(vals[i])}</span><i style="height:${vals[i] / mx * 100}%"></i></div>`).join("")}</div><div class="bx">${months.map(m => `<span>${OY[m % 12]}</span>`).join("")}</div>`;
+      $("#tbl").innerHTML = months.map((m, i) => `<tr><td>${OY[m % 12]} ${Math.floor(m / 12)}</td><td style="text-align:right">${som(vals[i])}</td><td style="text-align:right">${ok.filter(p => ym(p.sana) === m).length}</td></tr>`).reverse().join("");
+    };
+    const thisM = ok.filter(p => ym(p.sana) === ym(now)), prevM = ok.filter(p => ym(p.sana) === ym(now) - 1);
+    const payers = new Set(ok.map(p => String(p.tg_id)));
+    const byT = A.tariflar.map(t => ({ t, s: sum(ok.filter(p => p.tarif === t.id)), n: ok.filter(p => p.tarif === t.id).length })).filter(x => x.n).sort((a, b) => b.s - a.s), mxT = Math.max(1, ...byT.map(x => x.s));
+    const tc = ok.filter(p => String(p.chek).indexOf("tc:") === 0), promoN = ok.filter(p => /promo:/.test(p.izoh));
+    // voronka
+    const d9 = v => String(v || "").replace(/\D/g, "").slice(-9);
+    const uPh = new Set(A.users.map(u => d9(u.telefon)).filter(Boolean));
+    const ar = A.arizalar.length, arBot = A.arizalar.filter(a => uPh.has(d9(a.telefon))).length;
+    const act = new Set(A.obunalar.filter(o => o.tur === "kurs" || new Date(o.tugash) >= now).map(o => String(o.tg_id))).size;
+    const F = [["Botga kirgan", A.users.length], ["To'lagan", payers.size], ["Hozir faol obuna", act]];
+    const top = Math.max(1, ...F.map(f => f[1]));
+    const delta = sum(prevM) ? Math.round((sum(thisM) / sum(prevM) - 1) * 100) : null;
+    V.innerHTML = `<div class="grid4">
+      <div class="card pad stat hot"><span>Shu oy</span><b style="font-size:28px">${som(sum(thisM))}</b><span class="mut" style="font-size:13px">${delta === null ? thisM.length + " ta to'lov" : (delta >= 0 ? "▲ " : "▼ ") + Math.abs(delta) + "% o'tgan oyga nisbatan"}</span></div>
+      <div class="card pad stat"><span>Jami tushum</span><b style="font-size:28px">${som(sum(ok))}</b><span class="mut" style="font-size:13px">${ok.length} ta to'lov</span></div>
+      <div class="card pad stat"><span>O'rtacha chek</span><b style="font-size:28px">${som(ok.length ? Math.round(sum(ok) / ok.length) : 0)}</b><span class="mut" style="font-size:13px">bitta to'lov</span></div>
+      <div class="card pad stat"><span>To'lagan o'quvchilar</span><b>${payers.size}</b><span class="mut" style="font-size:13px">TezCheck: ${tc.length} · promokod: ${promoN.length}</span></div></div>
+      <div class="card pad" style="display:grid;gap:14px"><div class="row"><b style="font-size:17px">Oylik tushum</b><div class="seg sp" id="sg"><button data-s="6" aria-pressed="true">6 oy</button><button data-s="12" aria-pressed="false">12 oy</button></div></div><div id="ch"></div>
+        <details><summary class="mut" style="cursor:pointer;font-size:13px">Jadval ko'rinishi</summary><table style="margin-top:8px"><thead><tr><th>Oy</th><th style="text-align:right">Tushum</th><th style="text-align:right">To'lovlar</th></tr></thead><tbody id="tbl"></tbody></table></details></div>
+      <div class="grid2"><div class="card pad" style="display:grid;gap:16px;align-content:start"><div class="row"><b style="font-size:17px">Tariflar bo'yicha</b><span class="sp">${xBtn("xt")}</span></div>${byT.length ? `<div class="hb">${byT.map(x => `<div class="r2"><span>${esc(x.t.nom)} <span class="mut">· ${x.n}</span></span><div class="tr"><i style="width:${x.s / mxT * 100}%"></i></div><b style="white-space:nowrap">${som(x.s)}</b></div>`).join("")}</div>` : `<p class="mut">Hali tasdiqlangan to'lov yo'q</p>`}</div>
+      <div class="card pad" style="display:grid;gap:16px;align-content:start"><b style="font-size:17px">Sotuv voronkasi</b>
+        <div class="row" style="padding:12px 14px;border-radius:14px;background:var(--wrap);gap:8px"><span>Saytdan arizalar: <b>${ar}</b></span><span class="mut">→</span><span>botga o'tgan: <b>${arBot}</b></span><span class="chip ${ar && arBot / ar >= .5 ? "g" : "o"} sp">${ar ? Math.round(arBot / ar * 100) : 0}%</span></div><div class="fn">${F.map((f, i) => `<div class="st2"><b style="font-weight:600">${f[0]}</b><div class="tr"><i style="width:${Math.max(f[1] / top * 100, 0)}%">${f[1]}</i></div><span class="pc">${i ? (F[i - 1][1] ? Math.round(f[1] / F[i - 1][1] * 100) + "%" : "—") : ""}${i ? "<small>oldingidan</small>" : ""}</span></div>`).join("")}</div>
+        <p class="mut" style="font-size:13px">Ariza va bot telefon raqam bo'yicha solishtiriladi. Foiz eng past bo'lgan bosqichni kuchaytiring: arizadan keyin qo'ng'iroq, botda bepul dars, to'lovdan oldin promokod.</p></div></div>`;
+    $("#sg").onclick = e => { const b = e.target.closest("button"); if (!b) return; span = +b.dataset.s; $("#sg").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); };
+    $("#xt").onclick = exp.tolovlar;
+    draw();
+  }
+
+  /* ---------- Promokodlar ---------- */
+  function promo(V) {
+    const R = (A.promokodlar || []).slice().reverse(), now = new Date();
+    const st = p => p.faol === false || p.faol === "FALSE" ? ["r", "O'chiq"] : p.tugash && new Date(p.tugash) < now ? ["r", "Muddati o'tgan"] : Number(p.limit) > 0 && Number(p.ishlatildi) >= Number(p.limit) ? ["r", "Limit tugagan"] : ["g", "Faol"];
+    V.innerHTML = `<div class="row"><p class="mut">Botda: «💳 To'lov qilish» → «🎟 Promokodim bor». Yoki havola: <code>t.me/${esc(ME.bot || "bot")}?start=promo_KOD</code></p><button class="btn p sm sp" id="np">+ Promokod</button></div>
+      ${R.length ? `<div class="card tw"><table class="stack"><thead><tr><th>Kod</th><th>Chegirma</th><th>Ishlatildi</th><th>Muddat</th><th>Holat</th><th></th></tr></thead><tbody>${R.map(p => { const s2 = st(p); return `<tr><td data-l="Kod"><b style="font-family:var(--mono)">${esc(p.kod)}</b>${p.izoh ? `<div class="mut" style="font-size:12px">${esc(p.izoh)}</div>` : ""}</td><td data-l="Chegirma"><b>${esc(p.foiz)}%</b></td><td data-l="Ishlatildi">${esc(p.ishlatildi || 0)}${Number(p.limit) > 0 ? " / " + esc(p.limit) : ""}</td><td data-l="Muddat" class="mut">${p.tugash ? esc(day(p.tugash)) + " gacha" : "cheksiz"}</td><td data-l="Holat"><span class="chip ${s2[0]}">${s2[1]}</span></td><td><button class="btn g sm" data-cp="${esc(p.kod)}">Havola</button> <button class="btn g sm" data-p="${esc(p.id)}">✎</button></td></tr>`; }).join("")}</tbody></table></div>`
+        : `<div class="card empty"><span class="ei">${IC.gift}</span><h3>Promokod yo'q</h3><p>Masalan: EFIR15 — efir ishtirokchilariga 15% chegirma.</p></div>`}`;
+    const ed = p => form("Promokodlar", p, [["kod", "Kod (lotincha, masalan EFIR15)"], ["foiz", "Chegirma, %", "number"], ["limit", "Limit (necha marta, bo'sh = cheksiz)", "number"], ["tugash", "Amal qilish muddati", "date"], ["faol", "Faol", "check"], ["izoh", "Izoh (o'zingiz uchun)", "text", "w"]], p.id ? "Promokodni tahrirlash" : "Yangi promokod");
+    $("#np").onclick = () => ed({ faol: true });
+    V.querySelectorAll("[data-p]").forEach(b => b.onclick = () => ed(A.promokodlar.find(x => x.id === b.dataset.p)));
+    V.querySelectorAll("[data-cp]").forEach(b => b.onclick = async () => { const l = "https://t.me/" + (ME.bot || "") + "?start=promo_" + b.dataset.cp; try { await navigator.clipboard.writeText(l); toast("Havola nusxalandi"); } catch (e) { prompt("Havola:", l); } });
+  }
+
+  /* ---------- Avto-eslatmalar ---------- */
+  function eslatma(V) {
+    const now = new Date(), in7 = new Date(now.getTime() + 7 * 864e5), ob = A.obunalar;
+    const last = {}; ob.filter(o => o.tur === "klub").forEach(o => { const t = new Date(o.tugash); if (!last[o.tg_id] || t > last[o.tg_id]) last[o.tg_id] = t; });
+    const exp7 = Object.keys(last).filter(id => last[id] > now && last[id] <= in7);
+    const acc = id => ob.some(o => String(o.tg_id) === String(id) && (o.tur === "kurs" || new Date(o.tugash) >= now));
+    const seen = u => Math.max(new Date(u.oxirgi).getTime() || 0, new Date(u.sana).getTime() || 0, ...prog(u.id).map(p => new Date(p.sana).getTime() || 0));
+    const ina = A.users.filter(u => acc(u.id) && Date.now() - seen(u) > 7 * 864e5);
+    const ef = A.efirlar.filter(e => e.sana && new Date(e.sana) > now).sort((a, b) => new Date(a.sana) - new Date(b.sana))[0];
+    const blk = (ic, bg, t, s, list, btn) => `<div class="card pad" style="display:grid;gap:12px;align-content:start"><div class="row" style="flex-wrap:nowrap"><span class="ii" style="width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:${bg}">${ic}</span><div><b style="font-size:16.5px">${t}</b><div class="mut" style="font-size:13.5px">${s}</div></div></div>${list}${btn || ""}</div>`;
+    const ul = arr => arr.length ? `<div class="list" style="background:var(--wrap)">${arr.slice(0, 8).map(x => `<button class="li" style="padding:10px 14px" data-u="${esc(x[0])}"><span style="flex:1"><b style="font-size:14.5px">${esc(uName(x[0]))}</b><small>${esc(x[1])}</small></span>${IC.chev}</button>`).join("")}</div>${arr.length > 8 ? `<p class="mut" style="font-size:13px">yana ${arr.length - 8} kishi</p>` : ""}` : `<p class="mut">Hozir hech kim yo'q 👌</p>`;
+    V.innerHTML = `<div class="card pad" style="display:grid;gap:8px;background:var(--orsoft)"><b>Qanday ishlaydi?</b><p style="font-size:14.5px">Bot har kuni 9:00 da o'zi tekshiradi va xabar yuboradi — siz hech narsa bosmaysiz. Yoqish uchun bir marta Apps Script'da <b>avtoUlash</b> funksiyasini Run qiling.</p></div>
+      <div class="grid3">
+        ${blk(IC.flame, "var(--orsoft);color:var(--orink)", "Faolmaslar · " + ina.length, "7 kundan beri dars ko'rmagan, obunasi bor", ul(ina.map(u => [u.id, "Oxirgi: " + (day(new Date(seen(u))) || "—")])), `<button class="btn p sm" id="n1" ${ina.length ? "" : "disabled"}>Hozir eslatish</button>`)}
+        ${blk(IC.crown, "var(--blueb);color:var(--blue)", "Obunasi tugayotganlar · " + exp7.length, "7 kun ichida tugaydi · avtomatik: 3 kun qolganda", ul(exp7.map(id => [id, day(last[id]) + " da tugaydi"])), `<button class="btn p sm" id="n2" ${exp7.length ? "" : "disabled"}>Hozir eslatish</button>`)}
+        ${blk(IC.live, "var(--okb);color:var(--ok)", "Efir eslatmasi", "Klub a'zolariga efirdan 1 soat oldin", ef ? `<div style="padding:12px 14px;border-radius:14px;background:var(--wrap)"><b>${esc(ef.nom)}</b><div class="mut" style="font-size:13px">${esc(date(ef.sana))} · eslatma ${esc(date(new Date(new Date(ef.sana) - 36e5)))} da ketadi</div></div>` : `<p class="mut">Rejadagi efir yo'q</p>`, `<a class="btn g sm" href="#efirlar">Efirlar</a>`)}
+      </div>`;
+    V.querySelectorAll("[data-u]").forEach(b => b.onclick = () => ucard(b.dataset.u));
+    const go = (id, kind) => { const b = $(id); if (b) b.onclick = async () => { if (!b.dataset.s) { b.dataset.s = 1; b.textContent = "Tasdiqlang: yuborish"; return; } b.disabled = true; const r = await call("nudge", { kind }); toast(r.ok ? r.n + " kishiga yuborildi" : "Xatolik"); }; };
+    go("#n1", "inactive"); go("#n2", "expiring");
   }
 
   boot();

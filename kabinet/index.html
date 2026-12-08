@@ -239,11 +239,13 @@
     let sel = K[1] || K[0];
     V.innerHTML = `<div class="hello"><h2>${a.klub ? "AI Klub faol." : "Muddatni tanlang."} <span class="it">${a.klub ? esc(a.tugash.split(" ")[0]) + " gacha" : "Uzoqroq — arzonroq."}</span></h2><p>${a.klub ? "Barcha kurslar, efirlar va yozuvlar ochiq. Muddatni uzaytirish mumkin." : "Uchala onlayn kurs, jonli efirlar va yozuvlar — bitta obunada."}</p></div>
       <div class="tars">${K.map(t => { const m = Math.round(t.summa / t.oy), off = base ? Math.round((1 - m / base) * 100) : 0; return `<button class="tar" data-t="${esc(t.id)}" aria-pressed="false">${off > 0 ? `<span class="chip or tg">−${off}%</span>` : ""}<span class="mut">${t.oy} oy</span><span class="bb">${som(m).replace(" so'm", "")}</span><span class="mut" style="font-size:13px">so'm / oy · jami ${som(t.summa)}</span></button>`; }).join("")}</div>
-      <div class="sumbar"><div><span class="mut" style="font-size:13px">Tanlangan: <span id="sn"></span></span><br><b id="ss"></b></div><a class="btn p sp" id="pay" target="_blank" rel="noopener">${IC.card.replace("<svg", '<svg style="width:18px;height:18px"')}To'lash</a></div>
+      <div class="sumbar"><div><span class="mut" style="font-size:13px">Tanlangan: <span id="sn"></span></span><br><b id="ss"></b></div><input id="pk" placeholder="Promokod" maxlength="30" style="width:150px;min-height:44px;margin-left:auto;background:#222;border-color:#333;color:#fff;text-transform:uppercase"><a class="btn p" id="pay" target="_blank" rel="noopener">${IC.card.replace("<svg", '<svg style="width:18px;height:18px"')}To'lash</a></div>
       <p class="mut" style="font-size:14px">${D.tezcheck ? "To'lov botda: Click, Payme, Uzum yoki karta. To'lov o'tishi bilan kirish <b style='color:var(--ink)'>avtomatik</b> ochiladi." : "To'lov botda: tarifni tanlab, chekni yuborasiz — admin tasdiqlagach kirish ochiladi."}</p>
       <h3 class="sec">Yoki bitta kurs</h3>
       <div class="grid3">${D.tariflar.filter(t => t.kurs).map(t => { const k = D.kurslar.find(x => x.id === t.kurs) || { nom: t.nom }; return `<div class="pcard">${cover(k, "BIR MARTA TO'LOV")}<div class="bd"><b>${esc(t.nom)}</b><div class="row"><span style="font-weight:800;font-size:18px">${som(t.summa)}</span><a class="btn g sm sp" href="${bot("tolov")}" target="_blank" rel="noopener">Sotib olish</a></div></div></div>`; }).join("")}</div>`;
-    const pick = t => { sel = t; V.querySelectorAll(".tar").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t.id)); $("#sn").textContent = t.nom; $("#ss").textContent = som(t.summa); $("#pay").href = bot("tolov"); };
+    const pick = t => { sel = t; V.querySelectorAll(".tar").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t.id)); $("#sn").textContent = t.nom; $("#ss").textContent = som(t.summa); setLink(); };
+    const setLink = () => { const k = ($("#pk").value || "").toUpperCase().replace(/[^A-Z0-9_-]/g, ""); $("#pay").href = bot(k ? "promo_" + k : "tolov"); };
+    $("#pk").oninput = setLink;
     V.querySelectorAll(".tar").forEach(b => b.onclick = () => pick(K.find(t => t.id === b.dataset.t)));
     if (sel) pick(sel);
   }
