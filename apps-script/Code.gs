@@ -46,7 +46,7 @@ const TARIFLAR = [
 /* ---------------- JADVALLAR ---------------- */
 const S = {
   Arizalar: ["id", "sana", "ism", "telefon", "yosh", "format", "kurs", "vaqt", "ota_ona", "sahifa", "holat", "izoh"],
-  Foydalanuvchilar: ["id", "ism", "username", "telefon", "sana", "oxirgi"],
+  Foydalanuvchilar: ["id", "ism", "username", "telefon", "sana", "oxirgi", "ref", "bonus"],
   Obunalar: ["id", "tg_id", "tur", "kurs_id", "boshlanish", "tugash", "summa", "izoh"],
   Tolovlar: ["id", "sana", "tg_id", "ism", "tarif", "summa", "chek", "holat", "izoh"],
   Kurslar: ["id", "nom", "tavsif", "tartib", "faol"],
@@ -55,12 +55,15 @@ const S = {
   Topshiriqlar: ["id", "sana", "tg_id", "ism", "dars_id", "javob", "holat", "baho", "izoh"],
   Efirlar: ["id", "nom", "sana", "havola", "youtube", "tavsif"],
   Promokodlar: ["id", "kod", "foiz", "limit", "ishlatildi", "tugash", "faol", "izoh"],
+  Sertifikatlar: ["id", "sana", "tg_id", "ism", "kurs_id", "kurs"],
   Sessiyalar: ["token", "tg_id", "sana", "qurilma"]
 };
+const HDR = {};
 function sh(n) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let s = ss.getSheetByName(n);
   if (!s) { s = ss.insertSheet(n); s.appendRow(S[n]); s.setFrozenRows(1); s.getRange(1, 1, 1, S[n].length).setFontWeight("bold"); }
+  else if (!HDR[n]) { HDR[n] = 1; const w = s.getLastColumn(); if (w < S[n].length) s.getRange(1, 1, 1, S[n].length).setValues([S[n]]).setFontWeight("bold"); } /* yangi ustunlar qo'shilganda */
   return s;
 }
 function rows(n) {
@@ -179,7 +182,7 @@ function api(d) {
     const tops = rows("Topshiriqlar").filter(t => String(t.tg_id) === String(u.id)).map(clip);
     const ef = rows("Efirlar").map(clip).sort((x, y) => new Date(y.sana) - new Date(x.sana));
     return {
-      ok: true, user: u, access: acc, tariflar: TARIFLAR, bot: botName(), karta: prop("KARTA"), tezcheck: tcOn(),
+      ok: true, user: u, access: acc, tariflar: TARIFLAR, bot: botName(), karta: prop("KARTA"), tezcheck: tcOn(), ref: refInfo(u), sertifikatlar: rows("Sertifikatlar").filter(c => String(c.tg_id) === String(u.id)).map(clip),
       kurslar: kurslar.map(k => ({
         id: k.id, nom: k.nom, tavsif: k.tavsif, ochiq: canSee(acc, k.id),
         darslar: darslar.filter(x => x.kurs_id === k.id).map(x => {
@@ -194,7 +197,8 @@ function api(d) {
   if (a === "done") {
     const ex = rows("Progress").find(p => String(p.tg_id) === String(u.id) && p.dars_id === d.dars);
     if (!ex) add("Progress", { tg_id: u.id, dars_id: clean(d.dars, 20), sana: NOW() });
-    return { ok: true };
+    let c = null; try { c = sertCheck(u, d.dars); } catch (x) { console.error(x); }
+    return { ok: true, sert: c ? clip(c) : null };
   }
   if (a === "submit") {
     const ds = rows("Darslar").find(x => x.id === d.dars); if (!ds) return { ok: false };
@@ -205,6 +209,10 @@ function api(d) {
     toAdmins("📝 <b>Yangi vazifa</b>\n👤 " + esc(u.ism) + "\n📚 " + esc(ds.nom) + "\n\n" + esc(javob.slice(0, 500)));
     return { ok: true, t: clip(t) };
   }
+  if (a === "sert") {
+    const c = rows("Sertifikatlar").find(x => x.id === d.id); if (!c || (String(c.tg_id) !== String(u.id) && !u.admin)) return { ok: false };
+    return { ok: true, pdf: "data:application/pdf;base64," + Utilities.base64Encode(sertPdf(c).getBytes()), name: "Sertifikat-" + c.id + ".pdf" };
+  }
   if (a === "profile") { upd("Foydalanuvchilar", "id", u.id, { ism: clean(d.ism, 80) || u.ism }); return { ok: true }; }
 
   /* ----- ADMIN ----- */
@@ -212,9 +220,10 @@ function api(d) {
 
   if (a === "adm") {
     const R = n => rows(n).map(clip);
-    return { ok: true, arizalar: R("Arizalar"), users: R("Foydalanuvchilar"), obunalar: R("Obunalar"), tolovlar: R("Tolovlar"), kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), progress: R("Progress"), promokodlar: R("Promokodlar"), tariflar: TARIFLAR, tezcheck: tcOn() };
+    return { ok: true, arizalar: R("Arizalar"), users: R("Foydalanuvchilar"), obunalar: R("Obunalar"), tolovlar: R("Tolovlar"), kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), progress: R("Progress"), promokodlar: R("Promokodlar"), sertifikatlar: R("Sertifikatlar"), tariflar: TARIFLAR, tezcheck: tcOn(), bot: botName(),
+      avto: { promo: sotuvKod(), n1: Number(prop("SOTUV_N1") || 0), n2: Number(prop("SOTUV_N2") || 0), yoqilgan: ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === "sotuv") } };
   }
-  if (a === "nudge") return { ok: true, n: d.kind === "inactive" ? nudgeInactive(true) : nudgeExpiring(7) };
+  if (a === "nudge") return { ok: true, n: d.kind === "inactive" ? nudgeInactive(true) : d.kind === "sotuv" ? sotuv() : nudgeExpiring(7) };
   if (a === "arizaSet") { upd("Arizalar", "id", d.id, { holat: clean(d.holat, 30), izoh: clean(d.izoh, 300) }); return { ok: true }; }
   if (a === "grant") {
     const o = grant(String(d.tg_id), d.tarif, "Admin: " + u.ism); if (!o) return { ok: false };
@@ -258,9 +267,11 @@ function ytId(v) { const m = String(v).match(/(?:youtu\.be\/|v=|embed\/|shorts\/
 function payDecide(id, ok, by) {
   const p = rows("Tolovlar").find(x => x.id === id); if (!p || (p.holat !== "Kutilmoqda" && p.holat !== "To'lanmoqda")) return false;
   if (ok) {
+    const first = !rows("Tolovlar").some(x => String(x.tg_id) === String(p.tg_id) && x.holat === "Tasdiqlandi");
     const o = grant(String(p.tg_id), p.tarif, "To'lov " + p.id);
-    upd("Tolovlar", "id", id, { holat: "Tasdiqlandi", izoh: (String(p.izoh).match(/promo:\S+/) || [""])[0] + " by " + by });
+    upd("Tolovlar", "id", id, { holat: "Tasdiqlandi", izoh: String(p.izoh || "").trim() + " by " + by });
     const pm = String(p.izoh).match(/promo:(\S+)/); if (pm) { const pr = rows("Promokodlar").find(x => x.kod === pm[1]); if (pr) upd("Promokodlar", "id", pr.id, { ishlatildi: Number(pr.ishlatildi || 0) + 1 }); }
+    try { refAfterPay(p, first); } catch (x) { console.error(x); }
     send(p.tg_id, "✅ <b>To'lov tasdiqlandi!</b>\n" + esc((TARIFLAR.find(x => x.id === p.tarif) || {}).nom) + (o && o.tugash ? "\nAmal qiladi: " + fmtD(o.tugash) + " gacha" : "") + "\n\nKabinetga kiring: " + prop("SAYT") + "/kabinet/", { reply_markup: { inline_keyboard: [[{ text: "🎓 Kabinetni ochish", url: prop("SAYT") + "/kabinet/" }]] } });
   } else {
     upd("Tolovlar", "id", id, { holat: "Rad etildi", izoh: "by " + by });
@@ -286,7 +297,7 @@ function tcCall(path, body, idem) {
 }
 /* Botda tarif tanlanganda: chek ochib, «To'lash» tugmasini beradi */
 function tcStart(f, t, pr) {
-  const u = upsertUser(f), id = uid("p"), sum = narx(t, pr);
+  const u = upsertUser(f), id = uid("p"), H = hisob(f.id, t, pr), sum = H.sum;
   const body = { amount_minor: Math.round(sum * 100), currency: "UZS", title: "Xusniddin Tech — " + t.nom, description: (u.ism || f.first_name || "") + " · " + f.id + " · " + id, external_reference: id };
   let d;
   try { d = tcCall("/bills", Object.assign({ return_url: "https://t.me/" + botName() }, body), id); }
@@ -296,8 +307,8 @@ function tcStart(f, t, pr) {
   }
   const b = d.bill || {}, url = d.payment_url || b.payment_url;
   if (!b.id || !url) return send(f.id, "⚠️ To'lov havolasini olib bo'lmadi. Qayta urinib ko'ring.", { reply_markup: MENU });
-  add("Tolovlar", { id: id, sana: NOW(), tg_id: f.id, ism: u.ism || f.first_name, tarif: t.id, summa: sum, chek: "tc:" + b.id, holat: "To'lanmoqda", izoh: "TezCheck" + (pr ? " promo:" + pr.kod : "") });
-  return send(f.id, "💳 <b>" + esc(t.nom) + "</b>\nSumma: <b>" + som(sum) + "</b>" + (pr ? " <s>" + som(t.summa) + "</s> 🎟 " + esc(pr.kod) : "") + "\n\nClick, Payme, Uzum yoki karta bilan to'lang. To'lov o'tishi bilan kirish <b>avtomatik</b> ochiladi.",
+  add("Tolovlar", { id: id, sana: NOW(), tg_id: f.id, ism: u.ism || f.first_name, tarif: t.id, summa: sum, chek: "tc:" + b.id, holat: "To'lanmoqda", izoh: "TezCheck " + H.tag });
+  return send(f.id, "💳 <b>" + esc(t.nom) + "</b>\nSumma: <b>" + som(sum) + "</b>" + (sum < t.summa ? " <s>" + som(t.summa) + "</s>\n" + H.txt : "") + "\n\nClick, Payme, Uzum yoki karta bilan to'lang. To'lov o'tishi bilan kirish <b>avtomatik</b> ochiladi.",
     { reply_markup: { inline_keyboard: [[{ text: "💳 To'lash — " + som(sum), url: url }], [{ text: "🔄 To'ladim, tekshirish", callback_data: "chk:" + id }]] } });
 }
 /* Chek holatini TezCheck'dan so'raydi → "paid" | "wait" | "dead" */
@@ -352,23 +363,38 @@ function promo(kod) {
   return p;
 }
 const narx = (t, p) => p ? Math.round(Number(t.summa) * (100 - Number(p.foiz)) / 100 / 1000) * 1000 : Number(t.summa);
-function tarifKb(pr) {
-  return { inline_keyboard: TARIFLAR.map(t => [{ text: t.nom + " — " + som(narx(t, pr)), callback_data: "tar:" + t.id }]).concat(pr ? [] : [[{ text: "🎟 Promokodim bor", callback_data: "promo" }]]) };
+function tarifKb(pr, id) {
+  const X = id ? hCtx(id) : null;
+  return { inline_keyboard: TARIFLAR.map(t => [{ text: t.nom + " — " + som(X ? hisob(id, t, pr, X).sum : narx(t, pr)), callback_data: "tar:" + t.id }]).concat(pr ? [] : [[{ text: "🎟 Promokodim bor", callback_data: "promo" }]]) };
+}
+/* Yakuniy narx: promokod YOKI referal (kattasi) + bonus balans (narxning 50% igacha) */
+const hCtx = tgId => ({ u: rows("Foydalanuvchilar").find(x => String(x.id) === String(tgId)) || {}, paid: rows("Tolovlar").some(x => String(x.tg_id) === String(tgId) && x.holat === "Tasdiqlandi") });
+function hisob(tgId, t, pr, ctx) {
+  const X = ctx || hCtx(tgId), u = X.u, paid = X.paid;
+  const rf = u.ref && !paid ? 10 : 0, pf = pr ? Number(pr.foiz) : 0, f = Math.max(rf, pf);
+  let sum = f ? Math.round(Number(t.summa) * (100 - f) / 100 / 1000) * 1000 : Number(t.summa), tag = "", txt = "";
+  if (f && pf >= rf) { tag += "promo:" + pr.kod + " "; txt += "🎟 " + esc(pr.kod) + ": −" + pf + "%\n"; }
+  else if (f) { tag += "ref:" + u.ref + " "; txt += "🤝 Do'st taklifi: −10%\n"; }
+  const b = Math.min(Number(u.bonus || 0), Math.floor(sum * 0.5 / 1000) * 1000);
+  if (b > 0) { sum -= b; tag += "bonus:" + b; txt += "🎁 Bonus: −" + som(b) + "\n"; }
+  return { sum: sum, tag: tag.trim(), txt: txt };
 }
 function promoApply(f, kod) {
   const C = CacheService.getScriptCache(), p = promo(kod);
-  if (!p) return send(f.id, "❌ Bunday promokod yo'q yoki muddati tugagan. Qayta yozing yoki tarifni tanlang.", { reply_markup: tarifKb(null) });
+  if (!p) return send(f.id, "❌ Bunday promokod yo'q yoki muddati tugagan. Qayta yozing yoki tarifni tanlang.", { reply_markup: tarifKb(null, f.id) });
   C.put("promo" + f.id, p.kod, 3600);
-  return send(f.id, "✅ <b>" + esc(p.kod) + "</b> — " + Number(p.foiz) + "% chegirma qo'llandi.\nTarifni tanlang:", { reply_markup: tarifKb(p) });
+  return send(f.id, "✅ <b>" + esc(p.kod) + "</b> — " + Number(p.foiz) + "% chegirma qo'llandi.\nTarifni tanlang:", { reply_markup: tarifKb(p, f.id) });
 }
 
 /* ---------------- AVTO-ESLATMALAR ----------------
  * avtoUlash → Run (bir marta): har kuni 9:00 da remind, har 15 daqiqada efirRemind (+ TezCheck bo'lsa tcSweep). */
 function avtoUlash() {
-  const want = { remind: 1, efirRemind: 1, tcSweep: tcOn() ? 1 : 0 };
+  const want = { remind: 1, efirRemind: 1, sotuv: 1, tcSweep: tcOn() ? 1 : 0 };
   ScriptApp.getProjectTriggers().filter(t => want[t.getHandlerFunction()] !== undefined).forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger("remind").timeBased().everyDays(1).atHour(9).inTimezone(TZ).create();
   ScriptApp.newTrigger("efirRemind").timeBased().everyMinutes(15).create();
+  ScriptApp.newTrigger("sotuv").timeBased().everyHours(1).create();
+  sotuvKod();
   if (want.tcSweep) ScriptApp.newTrigger("tcSweep").timeBased().everyMinutes(10).create();
   console.log("✅ Avto-eslatmalar yoqildi");
 }
@@ -409,12 +435,103 @@ function efirRemind() {
   });
 }
 
+/* ---------------- REFERAL ----------------
+ * Har o'quvchining havolasi: t.me/BOT?start=ref_ID. Do'st: birinchi to'lovga −10%.
+ * Taklif qilgan: do'sti to'laganda summaning 10% i bonus balansga tushadi (keyingi to'lovda ishlatiladi). */
+function refInfo(u) {
+  const all = rows("Foydalanuvchilar"), me2 = all.find(x => String(x.id) === String(u.id)) || {};
+  const fr = all.filter(x => String(x.ref) === String(u.id)), ok = rows("Tolovlar").filter(p => p.holat === "Tasdiqlandi");
+  return { link: "https://t.me/" + botName() + "?start=ref_" + u.id, bonus: Number(me2.bonus || 0), dost: fr.length, tolagan: fr.filter(x => ok.some(p => String(p.tg_id) === String(x.id))).length };
+}
+function refAfterPay(p, first) {
+  const users = rows("Foydalanuvchilar"), u = users.find(x => String(x.id) === String(p.tg_id)); if (!u) return;
+  const bm = String(p.izoh).match(/bonus:(\d+)/);
+  if (bm) upd("Foydalanuvchilar", "id", u.id, { bonus: Math.max(0, Number(u.bonus || 0) - Number(bm[1])) });
+  if (first && u.ref) {
+    const r = users.find(x => String(x.id) === String(u.ref)); if (!r) return;
+    const b = Math.round(Number(p.summa) * 0.1 / 1000) * 1000; if (b <= 0) return;
+    upd("Foydalanuvchilar", "id", r.id, { bonus: Number(r.bonus || 0) + b });
+    send(r.id, "🎁 <b>+" + som(b) + " bonus!</b>\n" + esc(u.ism) + " sizning havolangiz orqali to'lov qildi.\nBonus keyingi to'lovingizda avtomatik ayiriladi.", { reply_markup: MENU });
+  }
+}
+
+/* ---------------- SERTIFIKAT ---------------- */
+function sertCheck(u, darsId) {
+  const ds = rows("Darslar"), d = ds.find(x => x.id === darsId); if (!d) return null;
+  const all = ds.filter(x => x.kurs_id === d.kurs_id); if (!all.length) return null;
+  const done = rows("Progress").filter(p => String(p.tg_id) === String(u.id)).map(p => p.dars_id);
+  if (!all.every(x => done.indexOf(x.id) >= 0)) return null;
+  if (rows("Sertifikatlar").some(c => String(c.tg_id) === String(u.id) && c.kurs_id === d.kurs_id)) return null;
+  const k = rows("Kurslar").find(x => x.id === d.kurs_id) || { nom: d.kurs_id };
+  const c = add("Sertifikatlar", { id: "XT-" + Utilities.formatDate(NOW(), TZ, "yyMM") + "-" + Utilities.getUuid().slice(0, 4).toUpperCase(), sana: NOW(), tg_id: u.id, ism: u.ism, kurs_id: d.kurs_id, kurs: k.nom });
+  sertSend(c);
+  toAdmins("🎓 <b>Sertifikat berildi</b>\n👤 " + esc(c.ism) + "\n📚 " + esc(c.kurs) + "\n№ " + c.id);
+  return c;
+}
+function sertSend(c) {
+  const r = UrlFetchApp.fetch("https://api.telegram.org/bot" + prop("BOT_TOKEN") + "/sendDocument", { method: "post", muteHttpExceptions: true,
+    payload: { chat_id: String(c.tg_id), parse_mode: "HTML", caption: "🎓 <b>Tabriklaymiz, " + esc(String(c.ism).split(" ")[0]) + "!</b>\n«" + esc(c.kurs) + "» kursini to'liq tugatdingiz.\nSertifikat № " + c.id, document: sertPdf(c) } });
+  return r.getResponseCode() === 200;
+}
+function sertPdf(c) {
+  /* Oddiy jadvalli tuzilma — Google'ning HTML→PDF o'giruvchisida barqaror chiqadi (A4, tik) */
+  const OY = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"], d = new Date(c.sana);
+  const sana = d.getDate() + "-" + OY[d.getMonth()] + ", " + d.getFullYear() + "-yil", OR = "#f0531c";
+  const html = '<html><head><meta charset="utf-8"></head><body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;color:#151515">' +
+    '<table width="100%" cellpadding="0" cellspacing="0" style="border:3px solid ' + OR + '"><tr><td style="background:' + OR + ';height:14px;font-size:1px">&nbsp;</td></tr><tr><td style="padding:46px 50px 40px">' +
+    '<table width="100%" cellpadding="0" cellspacing="0"><tr><td style="font-size:22px;font-weight:bold">&#10095; xusniddin<span style="color:' + OR + '">tech</span></td><td align="right" style="font-size:12px;color:#777">№ ' + esc(c.id) + '</td></tr></table>' +
+    '<p style="margin:140px 0 0;font-size:13px;letter-spacing:6px;color:' + OR + ';font-weight:bold">SERTIFIKAT</p>' +
+    '<p style="margin:10px 0 0;font-size:40px;font-weight:bold;line-height:1.1">Kursni muvaffaqiyatli<br>tugatgani uchun</p>' +
+    '<p style="margin:60px 0 8px;font-size:15px;color:#666">Ushbu sertifikat beriladi:</p>' +
+    '<p style="margin:0;font-size:36px;font-weight:bold;padding-bottom:12px;border-bottom:2px solid #151515">' + esc(c.ism) + '</p>' +
+    '<p style="margin:40px 0 6px;font-size:15px;color:#666">Onlayn kurs</p>' +
+    '<p style="margin:0;font-size:26px;font-weight:bold;color:' + OR + '">' + esc(c.kurs) + '</p>' +
+    '<p style="margin:26px 0 0;font-size:14px;color:#555;line-height:1.6">Barcha video darslarni ko\'rib chiqdi va amaliy topshiriqlarni bajardi.<br>Xusniddin Tech onlayn ta\'lim platformasi, Marg\'ilon.</p>' +
+    '<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:230px"><tr><td valign="bottom"><p style="margin:0;font-size:12px;color:#777">Berilgan sana</p><p style="margin:4px 0 0;font-size:16px;font-weight:bold">' + sana + '</p></td>' +
+    '<td align="right" valign="bottom"><p style="margin:0;font-size:20px;font-style:italic;font-weight:bold;font-family:Georgia,serif">Xusniddin Sharofiddinov</p><p style="margin:6px 0 0;font-size:12px;color:#777;border-top:1px solid #999;padding-top:6px">Mentor, Xusniddin Tech asoschisi</p></td></tr></table>' +
+    '</td></tr><tr><td style="background:#151515;height:10px;font-size:1px">&nbsp;</td></tr></table></body></html>';
+  return Utilities.newBlob(html, "text/html", "s.html").getAs("application/pdf").setName("Sertifikat-" + c.id + ".pdf");
+}
+/* Admin uchun sinov: Run → oxirgi sertifikatni o'zingizga yuboradi (yoki namunani) */
+function sertSinov() {
+  const c = rows("Sertifikatlar").slice(-1)[0] || { id: "XT-NAMUNA", sana: NOW(), tg_id: ADMINS()[0], ism: "Ism Familiya", kurs: "Vibe coding" };
+  sertSend(Object.assign({}, c, { tg_id: ADMINS()[0] }));
+}
+
+/* ---------------- AVTO-SOTUV ----------------
+ * Bepul darsni ko'rib (yoki botga kirib) to'lamaganlarga: 1 kundan keyin va 3 kundan keyin promokod bilan xabar. */
+function sotuvKod() {
+  const k = prop("SOTUV_PROMO") || "START10";
+  if (!rows("Promokodlar").some(x => x.kod === k)) add("Promokodlar", { id: uid("pr"), kod: k, foiz: 10, limit: "", ishlatildi: 0, tugash: "", faol: true, izoh: "Avto-sotuv uchun (o'chirmang)" });
+  return k;
+}
+function sotuv() {
+  const k = sotuvKod(), pr = promo(k), now = Date.now(), ob = rows("Obunalar"), pg = rows("Progress"), ok = rows("Tolovlar").filter(p => p.holat === "Tasdiqlandi");
+  if (!pr) return 0;
+  let n = 0;
+  rows("Foydalanuvchilar").forEach(u => {
+    if (isAdmin(u.id) || hasAccess(u.id, ob) || ok.some(p => String(p.tg_id) === String(u.id))) return;
+    const ps = pg.filter(p => String(p.tg_id) === String(u.id)).map(p => new Date(p.sana).getTime()).filter(Boolean);
+    const t0 = ps.length ? Math.min.apply(null, ps) : new Date(u.sana).getTime(); if (!t0) return;
+    const age = now - t0; if (age > 10 * 864e5) return;
+    const nm = esc(String(u.ism || "").split(" ")[0]), btn = { reply_markup: { inline_keyboard: [[{ text: "💳 " + pr.foiz + "% chegirma bilan to'lash", url: "https://t.me/" + botName() + "?start=promo_" + k }], [{ text: "🎓 Kabinet", url: (prop("SAYT") || "https://xusniddintech.uz") + "/kabinet/" }]] } };
+    if (age >= 864e5 && !P.getProperty("s1_" + u.id)) {
+      const r = send(u.id, "👋 " + nm + ", " + (ps.length ? "bepul darsni ko'rdingiz — zo'r boshlanish! 👏" : "platformaga xush kelibsiz!") + "\n\nDavomi AI Klubda: barcha kurslar, jonli efirlar va mentor yordami.\n🎁 Siz uchun <b>" + esc(k) + "</b> promokodi — <b>" + pr.foiz + "% chegirma</b>.", btn);
+      P.setProperty("s1_" + u.id, String(now)); if (r && r.ok) { n++; P.setProperty("SOTUV_N1", String(Number(prop("SOTUV_N1") || 0) + 1)); }
+    } else if (age >= 3 * 864e5 && P.getProperty("s1_" + u.id) && !P.getProperty("s2_" + u.id)) {
+      const r = send(u.id, "⏳ " + nm + ", eslatib qo'yaman: <b>" + esc(k) + "</b> bilan " + pr.foiz + "% chegirma hali ham ishlaydi.\n\nBoshlagan ishni yarim yo'lda qoldirmang — keyingi darslar sizni kutyapti 💪\nSavol bo'lsa, shu yerga yozing.", btn);
+      P.setProperty("s2_" + u.id, String(now)); if (r && r.ok) { n++; P.setProperty("SOTUV_N2", String(Number(prop("SOTUV_N2") || 0) + 1)); }
+    }
+  });
+  return n;
+}
+
 /* ---------------- BOT ---------------- */
-function upsertUser(f, phone) {
+function upsertUser(f, phone, ref) {
   const id = String(f.id), ism = [f.first_name, f.last_name].filter(Boolean).join(" ");
   const ex = rows("Foydalanuvchilar").find(x => String(x.id) === id);
   if (ex) { upd("Foydalanuvchilar", "id", id, Object.assign({ ism: ex.ism || ism, username: f.username || "", oxirgi: NOW() }, phone ? { telefon: phone } : {})); return ex; }
-  return add("Foydalanuvchilar", { id: id, ism: ism, username: f.username || "", telefon: phone || "", sana: NOW(), oxirgi: NOW() });
+  return add("Foydalanuvchilar", { id: id, ism: ism, username: f.username || "", telefon: phone || "", sana: NOW(), oxirgi: NOW(), ref: ref || "", bonus: 0 });
 }
 const MENU = { keyboard: [[{ text: "🎓 Kabinet" }, { text: "💳 To'lov qilish" }], [{ text: "📋 Obunam" }, { text: "💬 Savol berish" }]], resize_keyboard: true };
 
@@ -439,7 +556,7 @@ function bot(up) {
       const pr = promo(C.get("promo" + f.id));
       if (tcOn()) return tcStart(f, t, pr);
       C.put("pay" + f.id, t.id + (pr ? "|" + pr.kod : ""), 3600);
-      return send(f.id, "💳 <b>" + esc(t.nom) + "</b>\nSumma: <b>" + som(narx(t, pr)) + "</b>\n\nKarta: <code>" + esc(prop("KARTA") || "admin yuboradi") + "</code>\n\nTo'lov qilib, <b>chek rasmini shu yerga yuboring</b>. Admin tekshirgach, kirish avtomatik ochiladi.");
+      return send(f.id, "💳 <b>" + esc(t.nom) + "</b>\nSumma: <b>" + som(hisob(f.id, t, pr).sum) + "</b>\n\nKarta: <code>" + esc(prop("KARTA") || "admin yuboradi") + "</code>\n\nTo'lov qilib, <b>chek rasmini shu yerga yuboring</b>. Admin tekshirgach, kirish avtomatik ochiladi.");
     }
     if (data === "promo") { C.put("ap" + f.id, "1", 600); return send(f.id, "🎟 Promokodni yozing:"); }
     if (data.indexOf("chk:") === 0) {
@@ -476,10 +593,10 @@ function bot(up) {
     const [tarif, pk] = String(C.get("pay" + f.id) || "").split("|");
     if (!tarif) return send(f.id, "Avval tarifni tanlang: «💳 To'lov qilish».", { reply_markup: MENU });
     const fid = m.photo ? m.photo[m.photo.length - 1].file_id : m.document.file_id;
-    const u = upsertUser(f), t = TARIFLAR.find(x => x.id === tarif), pr = pk ? promo(pk) : null;
-    const p = add("Tolovlar", { id: uid("p"), sana: NOW(), tg_id: f.id, ism: u.ism || f.first_name, tarif: tarif, summa: narx(t, pr), chek: fid, holat: "Kutilmoqda", izoh: pr ? "promo:" + pr.kod : "" });
+    const u = upsertUser(f), t = TARIFLAR.find(x => x.id === tarif), pr = pk ? promo(pk) : null, H = hisob(f.id, t, pr);
+    const p = add("Tolovlar", { id: uid("p"), sana: NOW(), tg_id: f.id, ism: u.ism || f.first_name, tarif: tarif, summa: H.sum, chek: fid, holat: "Kutilmoqda", izoh: H.tag });
     C.remove("pay" + f.id);
-    const cap = "💰 <b>Yangi to'lov</b>\n👤 " + esc(p.ism) + (f.username ? " @" + esc(f.username) : "") + "\n📦 " + esc(t.nom) + "\n💵 " + som(p.summa) + (pr ? " (🎟 " + esc(pr.kod) + ")" : "");
+    const cap = "💰 <b>Yangi to'lov</b>\n👤 " + esc(p.ism) + (f.username ? " @" + esc(f.username) : "") + "\n📦 " + esc(t.nom) + "\n💵 " + som(p.summa) + (H.tag ? " (" + esc(H.tag) + ")" : "");
     ADMINS().forEach(a => tg(m.photo ? "sendPhoto" : "sendDocument", Object.assign({ chat_id: a, caption: cap, parse_mode: "HTML", reply_markup: { inline_keyboard: [[{ text: "✅ Tasdiqlash", callback_data: "pa:" + p.id }, { text: "❌ Rad etish", callback_data: "pr:" + p.id }]] } }, m.photo ? { photo: fid } : { document: fid })));
     return send(f.id, "🧾 Chek qabul qilindi. Admin tekshirgach (odatda 1 soat ichida) xabar keladi.", { reply_markup: MENU });
   }
@@ -487,7 +604,7 @@ function bot(up) {
   if (txt.indexOf("/start promo_") === 0) return promoApply(f, txt.slice(13));
   if (C.get("ap" + f.id) && txt && txt[0] !== "/" && ["🎓 Kabinet", "💳 To'lov qilish", "📋 Obunam", "💬 Savol berish"].indexOf(txt) < 0) { C.remove("ap" + f.id); return promoApply(f, txt); }
   if (txt === "💳 To'lov qilish" || txt === "/tolov" || txt === "/start tolov") {
-    return send(f.id, "Qaysi tarifni tanlaysiz?", { reply_markup: tarifKb(promo(C.get("promo" + f.id))) });
+    return send(f.id, "Qaysi tarifni tanlaysiz?", { reply_markup: tarifKb(promo(C.get("promo" + f.id)), f.id) });
   }
   if (txt === "🎓 Kabinet" || txt === "/kabinet") {
     return send(f.id, "Kabinetga kirish uchun saytda «Telegram orqali kirish» ni bosing:", { reply_markup: { inline_keyboard: [[{ text: "🎓 Kabinetni ochish", url: (prop("SAYT") || "https://xusniddintech.uz") + "/kabinet/" }]] } });
@@ -499,6 +616,15 @@ function bot(up) {
   }
   if (txt === "💬 Savol berish") return send(f.id, "Savolingizni shu yerga yozing — adminga yetkazaman. Yoki to'g'ridan-to'g'ri: @mot_075");
 
+  if (txt.indexOf("/start ref_") === 0) {
+    const rid = txt.slice(11).replace(/\D/g, ""), isNew = !rows("Foydalanuvchilar").some(x => String(x.id) === String(f.id));
+    const r = rows("Foydalanuvchilar").find(x => String(x.id) === rid);
+    upsertUser(f, "", isNew && r && rid !== String(f.id) ? rid : "");
+    if (isNew && r && rid !== String(f.id)) {
+      send(rid, "🤝 <b>" + esc(f.first_name) + "</b> sizning havolangiz orqali qo'shildi! U to'lov qilganda sizga bonus tushadi.");
+      return send(f.id, "Assalomu alaykum, <b>" + esc(f.first_name) + "</b>! 👋\n\nSizni <b>" + esc(r.ism) + "</b> taklif qildi — birinchi to'lovingizga <b>10% chegirma</b> avtomatik qo'llanadi 🎁", { reply_markup: MENU });
+    }
+  }
   if (txt.indexOf("/start") === 0) {
     upsertUser(f);
     return send(f.id, "Assalomu alaykum, <b>" + esc(f.first_name) + "</b>! 👋\n\nBu <b>Xusniddin Tech</b> platformasi boti.\n🎓 Kabinetga kirish\n💳 Kurs va AI Klub uchun to'lov\n🔔 Dars va efir eslatmalari", { reply_markup: MENU });

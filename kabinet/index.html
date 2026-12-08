@@ -200,13 +200,28 @@
     </div>`;
     V.querySelectorAll("[data-d]").forEach(b => b.onclick = () => location.hash = "dars-" + b.dataset.d);
     const dn = $("#done");
-    if (dn) dn.onclick = async () => { dn.disabled = true; await call("done", { dars: id }); sib[i].tugadi = true; toast("Barakalla! Dars tugatildi ✓"); dars(V, id); };
+    if (dn) dn.onclick = async () => {
+      dn.disabled = true; const r = await call("done", { dars: id }); sib[i].tugadi = true; dars(V, id);
+      if (r && r.sert) { (D.sertifikatlar = D.sertifikatlar || []).push(r.sert); celebrate(r.sert); } else toast("Barakalla! Dars tugatildi ✓");
+    };
     const sn = $("#snd");
     if (sn) sn.onclick = async () => {
       const j = $("#jv").value.trim(); if (j.length < 2) return toast("Javobni yozing");
       sn.disabled = true; const r = await call("submit", { dars: id, javob: j });
       if (r.ok) { D.topshiriqlar.push(r.t); toast("Vazifa yuborildi ✓"); dars(V, id); } else { sn.disabled = false; toast(r.err || "Xatolik"); }
     };
+  }
+
+  function celebrate(c) {
+    const m = document.createElement("div"); m.className = "modal";
+    m.innerHTML = `<div class="box" style="text-align:center;justify-items:center;max-width:460px"><div style="font-size:56px;line-height:1">🎓</div><h2 style="font-size:28px">Tabriklaymiz!</h2><p class="mut">«${esc(c.kurs)}» kursini to'liq tugatdingiz. Sertifikat Telegram botga yuborildi.</p><div class="row" style="justify-content:center"><button class="btn p" data-sd="${esc(c.id)}">PDF yuklab olish</button><button class="btn g" data-x>Yopish</button></div></div>`;
+    m.onclick = e => { if (e.target === m || e.target.closest("[data-x]")) m.remove(); };
+    document.body.append(m); m.querySelector("[data-sd]").onclick = e => sertDl(e.currentTarget);
+  }
+  async function sertDl(b) {
+    b.disabled = true; const t = b.textContent; b.textContent = "Tayyorlanmoqda…";
+    try { const r = await call("sert", { id: b.dataset.sd }); if (!r.ok) throw 0; const a = document.createElement("a"); a.href = r.pdf; a.download = r.name; document.body.append(a); a.click(); a.remove(); } catch (e) { toast("Yuklab bo'lmadi, botdagi faylni oching"); }
+    b.disabled = false; b.textContent = t;
   }
 
   function vazifalar(V) {
@@ -240,6 +255,7 @@
     V.innerHTML = `<div class="hello"><h2>${a.klub ? "AI Klub faol." : "Muddatni tanlang."} <span class="it">${a.klub ? esc(a.tugash.split(" ")[0]) + " gacha" : "Uzoqroq — arzonroq."}</span></h2><p>${a.klub ? "Barcha kurslar, efirlar va yozuvlar ochiq. Muddatni uzaytirish mumkin." : "Uchala onlayn kurs, jonli efirlar va yozuvlar — bitta obunada."}</p></div>
       <div class="tars">${K.map(t => { const m = Math.round(t.summa / t.oy), off = base ? Math.round((1 - m / base) * 100) : 0; return `<button class="tar" data-t="${esc(t.id)}" aria-pressed="false">${off > 0 ? `<span class="chip or tg">−${off}%</span>` : ""}<span class="mut">${t.oy} oy</span><span class="bb">${som(m).replace(" so'm", "")}</span><span class="mut" style="font-size:13px">so'm / oy · jami ${som(t.summa)}</span></button>`; }).join("")}</div>
       <div class="sumbar"><div><span class="mut" style="font-size:13px">Tanlangan: <span id="sn"></span></span><br><b id="ss"></b></div><input id="pk" placeholder="Promokod" maxlength="30" style="width:150px;min-height:44px;margin-left:auto;background:#222;border-color:#333;color:#fff;text-transform:uppercase"><a class="btn p" id="pay" target="_blank" rel="noopener">${IC.card.replace("<svg", '<svg style="width:18px;height:18px"')}To'lash</a></div>
+      ${D.ref && D.ref.bonus ? `<p style="font-size:14px">🎁 Bonus balansingiz: <b>${som(D.ref.bonus)}</b> — botdagi narxdan avtomatik ayiriladi (narxning 50% igacha).</p>` : ""}
       <p class="mut" style="font-size:14px">${D.tezcheck ? "To'lov botda: Click, Payme, Uzum yoki karta. To'lov o'tishi bilan kirish <b style='color:var(--ink)'>avtomatik</b> ochiladi." : "To'lov botda: tarifni tanlab, chekni yuborasiz — admin tasdiqlagach kirish ochiladi."}</p>
       <h3 class="sec">Yoki bitta kurs</h3>
       <div class="grid3">${D.tariflar.filter(t => t.kurs).map(t => { const k = D.kurslar.find(x => x.id === t.kurs) || { nom: t.nom }; return `<div class="pcard">${cover(k, "BIR MARTA TO'LOV")}<div class="bd"><b>${esc(t.nom)}</b><div class="row"><span style="font-weight:800;font-size:18px">${som(t.summa)}</span><a class="btn g sm sp" href="${bot("tolov")}" target="_blank" rel="noopener">Sotib olish</a></div></div></div>`; }).join("")}</div>`;
@@ -261,6 +277,10 @@
         <div class="card pad stat"><span>O'rtacha baho</span><b>${avg}<small>/ 10</small></b><span class="mut" style="font-size:13px">${g.length ? "Vazifalar bo'yicha" : "Hali baho yo'q"}</span></div>
         <div class="card pad stat"><span>Obuna</span><b>${left}<small>kun</small></b><span class="mut" style="font-size:13px">${D.access.klub ? esc(D.access.tugash.split(" ")[0]) + " gacha" : "Faol obuna yo'q"}</span></div>
       </div>
+      ${D.ref ? `<div class="card" style="background:var(--okb);padding:18px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap"><span class="ii" style="width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--wrap);color:var(--ok)">${IC.gift}</span>
+        <div style="flex:1 1 260px"><b style="font-size:16.5px">Do'stingizga 10% chegirma — sizga 10% bonus</b><div class="mut" style="font-size:13.5px">Bonus: <b style="color:var(--ink)">${som(D.ref.bonus)}</b> · ${D.ref.dost} ta do'st · ${D.ref.tolagan} tasi to'ladi</div></div>
+        <div style="display:flex;align-items:center;gap:6px;padding:5px 5px 5px 14px;border-radius:14px;background:var(--wrap);flex:1 1 320px;max-width:520px"><code style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 13px var(--mono)">${esc(D.ref.link.replace("https://", ""))}</code><button class="btn p sm" id="rc">Nusxa olish</button></div></div>` : ""}
+      ${(D.sertifikatlar || []).length ? `<h3 class="sec">Sertifikatlar</h3><div class="list">${D.sertifikatlar.map(c => `<div class="li"><span class="ii" style="background:var(--orsoft);color:var(--orink)">${IC.badge}</span><span style="flex:1"><b>${esc(c.kurs)}</b><small>№ ${esc(c.id)} · ${esc(day(c.sana))}</small></span><button class="btn g sm" data-sd="${esc(c.id)}">PDF</button></div>`).join("")}</div>` : ""}
       <div class="list">
         <a class="li" href="#obuna"><span class="ii" style="background:var(--orsoft);color:var(--orink)">${IC.crown}</span><span><b>AI Klub obunasi</b><small>${D.access.klub ? esc(D.access.tugash.split(" ")[0]) + " gacha faol" : "Barcha kurs va efirlarni ochish"}</small></span>${IC.chev}</a>
         <a class="li" href="#vazifalar"><span class="ii" style="background:var(--blueb);color:var(--blue)">${IC.chart}</span><span><b>Natijalar va vazifalar</b><small>Topshirilgan vazifalar va baholar</small></span>${IC.chev}</a>
@@ -274,6 +294,8 @@
         <div class="row"><button class="btn p" id="ps">Saqlash</button><button class="btn bad sp" id="lo">${IC.out.replace("<svg", '<svg style="width:18px;height:18px"')} Hisobdan chiqish</button></div></div>`;
     $("#ps").onclick = async () => { const n = $("#pi").value.trim(); if (n.length < 2) return; await call("profile", { ism: n }); D.user.ism = n; toast("Saqlandi ✓"); shell(); route(); };
     $("#lo").onclick = () => location.hash = "chiqish";
+    const rc = $("#rc"); if (rc) rc.onclick = async () => { try { await navigator.clipboard.writeText(D.ref.link); toast("Havola nusxalandi — do'stlaringizga yuboring"); } catch (e) { prompt("Havola:", D.ref.link); } };
+    V.querySelectorAll("[data-sd]").forEach(b => b.onclick = () => sertDl(b));
   }
 
   boot();
