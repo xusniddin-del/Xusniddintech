@@ -56,7 +56,7 @@ const S = {
   Efirlar: ["id", "nom", "sana", "havola", "youtube", "tavsif"],
   Promokodlar: ["id", "kod", "foiz", "limit", "ishlatildi", "tugash", "faol", "izoh"],
   Sertifikatlar: ["id", "sana", "tg_id", "ism", "kurs_id", "kurs"],
-  KanalPost: ["id", "vaqt", "kanal", "tur", "matn", "rasm", "variantlar", "holat", "natija", "tugmalar"],
+  KanalPost: ["id", "vaqt", "kanal", "tur", "matn", "rasm", "variantlar", "holat", "natija", "tugmalar", "pollId", "ovozlar"],
   EfirRoyxat: ["efir_id", "tg_id", "ism", "sana"],
   Masterklass: ["id", "slug", "nom", "sana", "sarlavha", "tavsif", "havola", "faol"],
   MKRoyxat: ["id", "sana", "mk_id", "mk", "ism", "telefon", "manba"],
@@ -102,7 +102,7 @@ function botName() {
 }
 
 /* ---------------- KIRISH NUQTALARI ---------------- */
-const VER = "12.09-10"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
+const VER = "12.09-11"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
 function doGet() { return out({ ok: true, bot: botName(), ver: VER }); }
 function doPost(e) {
   let d = {};
@@ -110,7 +110,7 @@ function doPost(e) {
   if (d.update_id !== undefined) {
     if (prop("WH_SECRET") && (e.parameter || {}).k !== prop("WH_SECRET")) return out({ ok: false });
     const c = CacheService.getScriptCache(), k = "u" + d.update_id;
-    if (!c.get(k)) { c.put(k, "1", 21600); try { bot(d); } catch (x) { console.error(x); } }
+    if (!c.get(k)) { c.put(k, "1", 21600); try { if (d.poll) kanalOvoz(d.poll); else bot(d); } catch (x) { console.error(x); } }
     return out({ ok: true });
   }
   if (!d.action && d.data && d.data.bill_id) { try { tcWebhook(d.data.bill_id); } catch (x) { console.error(x); } return out({ ok: true }); }
@@ -267,7 +267,7 @@ function api(d) {
     }
     return { ok: true };
   }
-  if (a === "kanal") return { ok: true, vars: (k => ({ SAYT: k[0], KLUB: k[1], BOT: k[2], EFIR_LINK: k[3], EFIR: k[4] }))(kanalMatn("{SAYT}|{KLUB}|{BOT}|{EFIR_LINK}|{EFIR}").split("|")), kanallar: kanallar(), postlar: rows("KanalPost").map(clip).map(x => Object.assign(x, { vaqt: x.vaqt ? new Date(x.vaqt).toISOString() : "" })), bot: !!prop("POST_BOT_TOKEN"), trigger: ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === "kanalPost") };
+  if (a === "kanal") return { ok: true, vars: (k => ({ SAYT: k[0], KLUB: k[1], BOT: k[2], EFIR_LINK: k[3], EFIR: k[4] }))(kanalMatn("{SAYT}|{KLUB}|{BOT}|{EFIR_LINK}|{EFIR}").split("|")), kanallar: kanallar(), postlar: rows("KanalPost").map(clip).map(x => Object.assign(x, { vaqt: x.vaqt ? new Date(x.vaqt).toISOString() : "" })), bot: !!prop("POST_BOT_TOKEN"), ovoz: !!prop("POLL_HOOK"), trigger: ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === "kanalPost") };
   if (a === "kanalCheck") { const me2 = ptg("getMe", {}); return { ok: true, bot: me2 && me2.ok ? me2.result.username : "", kanallar: kanallar().map(k => { const c = ptg("getChat", { chat_id: k }); const m = me2 && me2.ok ? ptg("getChatMember", { chat_id: k, user_id: me2.result.id }) : null; return { k: k, nom: c && c.ok ? c.result.title : "", admin: !!(m && m.ok && ["administrator", "creator"].indexOf(m.result.status) >= 0 && m.result.can_post_messages !== false), xato: c && !c.ok ? c.description : "" }; }) }; }
   if (a === "kanalSave") {
     const r = d.row || {}, o = { vaqt: r.vaqt ? new Date(r.vaqt) : "", kanal: clean(r.kanal, 200), tur: r.tur === "poll" ? "poll" : "post", matn: String(r.matn || "").slice(0, r.tur === "poll" ? 300 : 4000), rasm: /^(drive:[\w-]+|https?:\/\/\S+)$/.test(String(r.rasm || "").trim()) ? String(r.rasm).trim().slice(0, 500) : "", variantlar: String(r.variantlar || "").split("\n").map(x => x.trim().slice(0, 100)).filter(String).slice(0, 10).join("\n"), holat: ["Qoralama", "Tasdiqlangan"].indexOf(r.holat) >= 0 ? r.holat : "Qoralama", natija: "", tugmalar: String(r.tugmalar || "").split("\n").map(x => x.trim()).filter(x => /\|/.test(x)).slice(0, 6).join("\n") };
@@ -286,6 +286,7 @@ function api(d) {
   if (a === "kanalDel") return { ok: del("KanalPost", "id", d.id) };
   if (a === "kanalApprove") { const ids = [].concat(d.ids || []); rows("KanalPost").filter(x => ids.indexOf(x.id) >= 0 && x.holat === "Qoralama").forEach(x => upd("KanalPost", "id", x.id, { holat: "Tasdiqlangan" })); return { ok: true }; }
   if (a === "kanalPreview") { const x = rows("KanalPost").find(y => y.id === d.id); if (!x) return { ok: false }; const r = kanalSend(x, u.id, true); return { ok: !!(r && r.ok), err: r && r.description }; }
+  if (a === "kanalOvozUlash") return kanalOvozUlash();
   if (a === "kanalNow") { /* «Hozir yuborish» — vaqtini kutmasdan darhol kanal(lar)ga chiqaradi */
     const x = rows("KanalPost").find(y => y.id === d.id); if (!x) return { ok: false, err: "Post topilmadi" };
     const res = kanalYubor(x); if (!res) return { ok: false, err: "Hozir yuborilmoqda — bir ozdan keyin qarang" };
@@ -671,7 +672,9 @@ function kanalYubor(x) {
     upd("KanalPost", "id", x.id, { holat: "Yuborilmoqda" }); x = cur;
   } finally { if (own) lk.releaseLock(); }
   const list = String(x.kanal || kanallar()[0] || "").split(",").map(k => k.trim()).filter(String);
-  const res = list.map(k => { let r; try { r = kanalSend(x, k); } catch (e) { r = { ok: false, description: String(e) }; } return { k: k, ok: !!(r && r.ok), xato: r ? (r.description || "") : "javob yo'q" }; });
+  const res = list.map(k => { let r; try { r = kanalSend(x, k); } catch (e) { r = { ok: false, description: String(e) }; } return { k: k, ok: !!(r && r.ok), xato: r ? (r.description || "") : "javob yo'q", pid: r && r.ok && r.result && r.result.poll ? r.result.poll.id : "" }; });
+  const pids = res.filter(r => r.pid).map(r => ({ k: r.k, id: r.pid }));
+  if (pids.length) upd("KanalPost", "id", x.id, { pollId: JSON.stringify(jparse(x.pollId, []).concat(pids)) });
   upd("KanalPost", "id", x.id, { holat: res.length && res.every(r => r.ok) ? "Yuborildi" : "Xato", natija: res.map(r => r.k + ": " + (r.ok ? "✓" + (r.xato ? " (" + r.xato + ")" : "") : "✗ " + r.xato)).join(" | ") || "Kanal ko'rsatilmagan" });
   return res;
 }
@@ -679,6 +682,28 @@ function kanalYubor(x) {
 function kanalPost() {
   const now = NOW();
   rows("KanalPost").filter(x => x.holat === "Tasdiqlangan" && x.vaqt && new Date(x.vaqt) <= now).forEach(x => kanalYubor(x));
+}
+/* ---- So'rovnoma natijalari ----
+ * Telegram post botga faqat o'zi yuborgan so'rovnomalarning «poll» yangilanishini jo'natadi (har ovozda). Shuni webhook orqali qabul qilamiz.
+ * Ulash: admin → Kanal rejasi → «Natijalarni ulash» (yoki kanalOvozUlash ni Run qiling). Ovoz bergan odamlar ismi yo'q — faqat sonlar. */
+const jparse = (t, d) => { try { return t ? JSON.parse(t) : d; } catch (e) { return d; } };
+function kanalOvoz(pl) {
+  if (!pl || !pl.id) return;
+  const all = rows("KanalPost").filter(x => x.tur === "poll");
+  let row = all.find(x => String(x.pollId).indexOf(pl.id) >= 0);
+  if (!row) row = all.find(x => ["Yuborildi", "Xato"].indexOf(x.holat) >= 0 && kanalMatn(x.matn).slice(0, 300) === String(pl.question || "")); /* eski (id saqlanmagan) so'rovnomalar savol matni bo'yicha topiladi */
+  if (!row) return;
+  const ids = jparse(row.pollId, []); if (!ids.some(i => i.id === pl.id)) ids.push({ k: "", id: pl.id });
+  const ov = jparse(row.ovozlar, {}); ov[pl.id] = { jami: pl.total_voter_count || 0, v: (pl.options || []).map(o => [o.text, o.voter_count || 0]), t: Date.now() };
+  upd("KanalPost", "id", row.id, { pollId: JSON.stringify(ids), ovozlar: JSON.stringify(ov) });
+}
+function kanalOvozUlash() {
+  const url = prop("WORKER_URL") || prop("WEBAPP_URL");
+  if (!url) return { ok: false, err: "Script Properties'da WORKER_URL (yoki WEBAPP_URL) yo'q" };
+  if (!prop("POST_BOT_TOKEN") || prop("POST_BOT_TOKEN") === prop("BOT_TOKEN")) return { ok: false, err: "Natijalar uchun alohida POST_BOT_TOKEN kerak (asosiy botga tegilmaydi)" };
+  const r = ptg("setWebhook", Object.assign({ url: url, allowed_updates: ["poll"] }, prop("WH_SECRET") ? { secret_token: prop("WH_SECRET") } : {}));
+  if (r && r.ok) P.setProperty("POLL_HOOK", "1");
+  return { ok: !!(r && r.ok), err: r && r.description };
 }
 /* Tayyor muqova (sayt: img/postlar/NN.jpg) va tugmalarni rejadagi postlarga qo'yish */
 const BOYIT = {
