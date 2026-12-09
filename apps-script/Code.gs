@@ -102,7 +102,7 @@ function botName() {
 }
 
 /* ---------------- KIRISH NUQTALARI ---------------- */
-const VER = "12.09-9"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
+const VER = "12.09-10"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
 function doGet() { return out({ ok: true, bot: botName(), ver: VER }); }
 function doPost(e) {
   let d = {};
@@ -272,8 +272,8 @@ function api(d) {
   if (a === "kanalSave") {
     const r = d.row || {}, o = { vaqt: r.vaqt ? new Date(r.vaqt) : "", kanal: clean(r.kanal, 200), tur: r.tur === "poll" ? "poll" : "post", matn: String(r.matn || "").slice(0, r.tur === "poll" ? 300 : 4000), rasm: /^(drive:[\w-]+|https?:\/\/\S+)$/.test(String(r.rasm || "").trim()) ? String(r.rasm).trim().slice(0, 500) : "", variantlar: String(r.variantlar || "").split("\n").map(x => x.trim().slice(0, 100)).filter(String).slice(0, 10).join("\n"), holat: ["Qoralama", "Tasdiqlangan"].indexOf(r.holat) >= 0 ? r.holat : "Qoralama", natija: "", tugmalar: String(r.tugmalar || "").split("\n").map(x => x.trim()).filter(x => /\|/.test(x)).slice(0, 6).join("\n") };
     if (o.tur === "poll" && o.variantlar.split("\n").length < 2) return { ok: false, err: "So'rovnomaga kamida 2 ta variant kerak" };
-    if (r.id && rows("KanalPost").some(x => x.id === r.id)) upd("KanalPost", "id", r.id, o); else { o.id = uid("k"); add("KanalPost", o); }
-    return { ok: true };
+    let pid = r.id; if (pid && rows("KanalPost").some(x => x.id === pid)) upd("KanalPost", "id", pid, o); else { pid = o.id = uid("k"); add("KanalPost", o); }
+    return { ok: true, id: pid };
   }
   if (a === "kanalUpload") {
     const m = String(d.data || "").match(/^data:(image\/(png|jpeg|webp));base64,(.+)$/); if (!m) return { ok: false, err: "Rasm PNG yoki JPG bo'lsin" };
@@ -286,6 +286,11 @@ function api(d) {
   if (a === "kanalDel") return { ok: del("KanalPost", "id", d.id) };
   if (a === "kanalApprove") { const ids = [].concat(d.ids || []); rows("KanalPost").filter(x => ids.indexOf(x.id) >= 0 && x.holat === "Qoralama").forEach(x => upd("KanalPost", "id", x.id, { holat: "Tasdiqlangan" })); return { ok: true }; }
   if (a === "kanalPreview") { const x = rows("KanalPost").find(y => y.id === d.id); if (!x) return { ok: false }; const r = kanalSend(x, u.id, true); return { ok: !!(r && r.ok), err: r && r.description }; }
+  if (a === "kanalNow") { /* «Hozir yuborish» — vaqtini kutmasdan darhol kanal(lar)ga chiqaradi */
+    const x = rows("KanalPost").find(y => y.id === d.id); if (!x) return { ok: false, err: "Post topilmadi" };
+    const res = kanalYubor(x); if (!res) return { ok: false, err: "Hozir yuborilmoqda — bir ozdan keyin qarang" };
+    return { ok: res.length > 0 && res.every(r => r.ok), res: res, err: res.length ? "" : "Kanal ko'rsatilmagan" };
+  }
   if (a === "kanalSeed") { const r = kanalSeed(); if (r.ok) kanalBoyit(); return r; }
   if (a === "kanalBoyit") return kanalBoyit();
   if (a === "sertTest") { sertSinov(u.id); return { ok: true }; }
@@ -657,14 +662,23 @@ function kanalSend(x, chat, preview) {
   }
   return ptg("sendMessage", Object.assign({ chat_id: chat, text: txt, parse_mode: "HTML", disable_web_page_preview: false }, K2));
 }
+/* Postni kanal(lar)ga yuboradi va holat/natijani yozadi. Qaytaradi: [{k, ok, xato}] (boshqa jarayon allaqachon yuborayotgan bo'lsa — null) */
+function kanalYubor(x) {
+  const lk = LockService.getScriptLock(); let own = false;
+  try { lk.waitLock(15000); own = true; } catch (e) {}
+  try {
+    const cur = rows("KanalPost").find(y => y.id === x.id); if (!cur || cur.holat === "Yuborilmoqda") return null;
+    upd("KanalPost", "id", x.id, { holat: "Yuborilmoqda" }); x = cur;
+  } finally { if (own) lk.releaseLock(); }
+  const list = String(x.kanal || kanallar()[0] || "").split(",").map(k => k.trim()).filter(String);
+  const res = list.map(k => { let r; try { r = kanalSend(x, k); } catch (e) { r = { ok: false, description: String(e) }; } return { k: k, ok: !!(r && r.ok), xato: r ? (r.description || "") : "javob yo'q" }; });
+  upd("KanalPost", "id", x.id, { holat: res.length && res.every(r => r.ok) ? "Yuborildi" : "Xato", natija: res.map(r => r.k + ": " + (r.ok ? "✓" + (r.xato ? " (" + r.xato + ")" : "") : "✗ " + r.xato)).join(" | ") || "Kanal ko'rsatilmagan" });
+  return res;
+}
 /* Trigger (har 5 daqiqa): vaqti kelgan tasdiqlangan postlarni chiqaradi */
 function kanalPost() {
   const now = NOW();
-  rows("KanalPost").filter(x => x.holat === "Tasdiqlangan" && x.vaqt && new Date(x.vaqt) <= now).forEach(x => {
-    upd("KanalPost", "id", x.id, { holat: "Yuborilmoqda" });
-    const res = String(x.kanal || kanallar()[0] || "").split(",").map(k => k.trim()).filter(String).map(k => { const r = kanalSend(x, k); return k + ": " + (r && r.ok ? "✓" : "✗ " + (r ? r.description : "javob yo'q")); });
-    upd("KanalPost", "id", x.id, { holat: res.length && res.every(r => /✓$/.test(r)) ? "Yuborildi" : "Xato", natija: res.join(" | ") || "Kanal ko'rsatilmagan" });
-  });
+  rows("KanalPost").filter(x => x.holat === "Tasdiqlangan" && x.vaqt && new Date(x.vaqt) <= now).forEach(x => kanalYubor(x));
 }
 /* Tayyor muqova (sayt: img/postlar/NN.jpg) va tugmalarni rejadagi postlarga qo'yish */
 const BOYIT = {
