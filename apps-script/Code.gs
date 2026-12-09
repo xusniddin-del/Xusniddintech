@@ -56,7 +56,7 @@ const S = {
   Efirlar: ["id", "nom", "sana", "havola", "youtube", "tavsif"],
   Promokodlar: ["id", "kod", "foiz", "limit", "ishlatildi", "tugash", "faol", "izoh"],
   Sertifikatlar: ["id", "sana", "tg_id", "ism", "kurs_id", "kurs"],
-  KanalPost: ["id", "vaqt", "kanal", "tur", "matn", "rasm", "variantlar", "holat", "natija"],
+  KanalPost: ["id", "vaqt", "kanal", "tur", "matn", "rasm", "variantlar", "holat", "natija", "tugmalar"],
   EfirRoyxat: ["efir_id", "tg_id", "ism", "sana"],
   Sessiyalar: ["token", "tg_id", "sana", "qurilma"]
 };
@@ -100,7 +100,7 @@ function botName() {
 }
 
 /* ---------------- KIRISH NUQTALARI ---------------- */
-const VER = "12.09-7"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
+const VER = "12.09-8"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
 function doGet() { return out({ ok: true, bot: botName(), ver: VER }); }
 function doPost(e) {
   let d = {};
@@ -246,7 +246,7 @@ function api(d) {
   if (a === "kanal") return { ok: true, vars: (k => ({ SAYT: k[0], KLUB: k[1], BOT: k[2], EFIR_LINK: k[3], EFIR: k[4] }))(kanalMatn("{SAYT}|{KLUB}|{BOT}|{EFIR_LINK}|{EFIR}").split("|")), kanallar: kanallar(), postlar: rows("KanalPost").map(clip).map(x => Object.assign(x, { vaqt: x.vaqt ? new Date(x.vaqt).toISOString() : "" })), bot: !!prop("POST_BOT_TOKEN"), trigger: ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === "kanalPost") };
   if (a === "kanalCheck") { const me2 = ptg("getMe", {}); return { ok: true, bot: me2 && me2.ok ? me2.result.username : "", kanallar: kanallar().map(k => { const c = ptg("getChat", { chat_id: k }); const m = me2 && me2.ok ? ptg("getChatMember", { chat_id: k, user_id: me2.result.id }) : null; return { k: k, nom: c && c.ok ? c.result.title : "", admin: !!(m && m.ok && ["administrator", "creator"].indexOf(m.result.status) >= 0 && m.result.can_post_messages !== false), xato: c && !c.ok ? c.description : "" }; }) }; }
   if (a === "kanalSave") {
-    const r = d.row || {}, o = { vaqt: r.vaqt ? new Date(r.vaqt) : "", kanal: clean(r.kanal, 200), tur: r.tur === "poll" ? "poll" : "post", matn: String(r.matn || "").slice(0, r.tur === "poll" ? 300 : 4000), rasm: /^(drive:[\w-]+|https?:\/\/\S+)$/.test(String(r.rasm || "").trim()) ? String(r.rasm).trim().slice(0, 500) : "", variantlar: String(r.variantlar || "").split("\n").map(x => x.trim().slice(0, 100)).filter(String).slice(0, 10).join("\n"), holat: ["Qoralama", "Tasdiqlangan"].indexOf(r.holat) >= 0 ? r.holat : "Qoralama", natija: "" };
+    const r = d.row || {}, o = { vaqt: r.vaqt ? new Date(r.vaqt) : "", kanal: clean(r.kanal, 200), tur: r.tur === "poll" ? "poll" : "post", matn: String(r.matn || "").slice(0, r.tur === "poll" ? 300 : 4000), rasm: /^(drive:[\w-]+|https?:\/\/\S+)$/.test(String(r.rasm || "").trim()) ? String(r.rasm).trim().slice(0, 500) : "", variantlar: String(r.variantlar || "").split("\n").map(x => x.trim().slice(0, 100)).filter(String).slice(0, 10).join("\n"), holat: ["Qoralama", "Tasdiqlangan"].indexOf(r.holat) >= 0 ? r.holat : "Qoralama", natija: "", tugmalar: String(r.tugmalar || "").split("\n").map(x => x.trim()).filter(x => /\|/.test(x)).slice(0, 6).join("\n") };
     if (o.tur === "poll" && o.variantlar.split("\n").length < 2) return { ok: false, err: "So'rovnomaga kamida 2 ta variant kerak" };
     if (r.id && rows("KanalPost").some(x => x.id === r.id)) upd("KanalPost", "id", r.id, o); else { o.id = uid("k"); add("KanalPost", o); }
     return { ok: true };
@@ -262,7 +262,8 @@ function api(d) {
   if (a === "kanalDel") return { ok: del("KanalPost", "id", d.id) };
   if (a === "kanalApprove") { const ids = [].concat(d.ids || []); rows("KanalPost").filter(x => ids.indexOf(x.id) >= 0 && x.holat === "Qoralama").forEach(x => upd("KanalPost", "id", x.id, { holat: "Tasdiqlangan" })); return { ok: true }; }
   if (a === "kanalPreview") { const x = rows("KanalPost").find(y => y.id === d.id); if (!x) return { ok: false }; const r = kanalSend(x, u.id, true); return { ok: !!(r && r.ok), err: r && r.description }; }
-  if (a === "kanalSeed") return kanalSeed();
+  if (a === "kanalSeed") { const r = kanalSeed(); if (r.ok) kanalBoyit(); return r; }
+  if (a === "kanalBoyit") return kanalBoyit();
   if (a === "sertTest") { sertSinov(u.id); return { ok: true }; }
   if (a === "nudge") return { ok: true, n: d.kind === "inactive" ? nudgeInactive(true) : d.kind === "sotuv" ? sotuv() : nudgeExpiring(7) };
   if (a === "arizaSet") { upd("Arizalar", "id", d.id, { holat: clean(d.holat, 30), izoh: clean(d.izoh, 300) }); return { ok: true }; }
@@ -608,9 +609,13 @@ function kanalMatn(t) {
   const efT = ef ? new Date(ef.sana).getDate() + "-" + OY[new Date(ef.sana).getMonth()] + ", soat " + Utilities.formatDate(new Date(ef.sana), TZ, "HH:mm") : "15-dekabr";
   return String(t).replace(/\{SAYT\}/g, site).replace(/\{KLUB\}/g, site + "/klub/").replace(/\{BOT\}/g, "https://t.me/" + botName()).replace(/\{EFIR_LINK\}/g, "https://t.me/" + botName() + "?start=efir").replace(/\{EFIR\}/g, efT);
 }
+function kanalKb(x) {
+  const rows2 = String(x.tugmalar || "").split("\n").map(l => l.split("|")).filter(a => a.length >= 2).map(a => [{ text: a[0].trim().slice(0, 60), url: kanalMatn(a.slice(1).join("|").trim()) }]).filter(r => /^https?:\/\//.test(r[0].url));
+  return rows2.length ? { inline_keyboard: rows2 } : null;
+}
 function kanalSend(x, chat, preview) {
-  const txt = kanalMatn(x.matn);
-  if (x.tur === "poll") return ptg("sendPoll", { chat_id: chat, question: txt.slice(0, 300), options: String(x.variantlar).split("\n").filter(String).map(o => ({ text: o })), is_anonymous: true });
+  const txt = kanalMatn(x.matn), kb = kanalKb(x), K2 = kb ? { reply_markup: kb } : {};
+  if (x.tur === "poll") return ptg("sendPoll", Object.assign({ chat_id: chat, question: txt.slice(0, 300), options: String(x.variantlar).split("\n").filter(String).map(o => ({ text: o })), is_anonymous: true }, K2));
   const okImg = /^(drive:[\w-]+|https?:\/\/\S+)$/.test(String(x.rasm || "").trim());
   if (okImg) {
     const long = txt.length > 1024, cap = long ? "" : txt;
@@ -618,13 +623,14 @@ function kanalSend(x, chat, preview) {
     if (String(x.rasm).indexOf("drive:") === 0) {
       const t = prop("POST_BOT_TOKEN") || prop("BOT_TOKEN"), pl = { chat_id: String(chat), photo: DriveApp.getFileById(String(x.rasm).slice(6)).getBlob() };
       if (cap) { pl.caption = cap; pl.parse_mode = "HTML"; }
+      if (kb && !long) pl.reply_markup = JSON.stringify(kb);
       try { r = JSON.parse(UrlFetchApp.fetch("https://api.telegram.org/bot" + t + "/sendPhoto", { method: "post", payload: pl, muteHttpExceptions: true }).getContentText()); } catch (e) { r = { ok: false, description: String(e) }; }
-    } else r = ptg("sendPhoto", Object.assign({ chat_id: chat, photo: kanalMatn(x.rasm) }, cap ? { caption: cap, parse_mode: "HTML" } : {}));
-    if (r && r.ok && long) return ptg("sendMessage", { chat_id: chat, text: txt, parse_mode: "HTML", disable_web_page_preview: true });
-    if (r && !r.ok) { const t2 = ptg("sendMessage", { chat_id: chat, text: txt, parse_mode: "HTML" }); if (t2 && t2.ok) return { ok: true, description: "rasm chiqmadi: " + r.description }; }
+    } else r = ptg("sendPhoto", Object.assign({ chat_id: chat, photo: kanalMatn(x.rasm) }, cap ? Object.assign({ caption: cap, parse_mode: "HTML" }, K2) : {}));
+    if (r && r.ok && long) return ptg("sendMessage", Object.assign({ chat_id: chat, text: txt, parse_mode: "HTML", disable_web_page_preview: true }, K2));
+    if (r && !r.ok) { const t2 = ptg("sendMessage", Object.assign({ chat_id: chat, text: txt, parse_mode: "HTML" }, K2)); if (t2 && t2.ok) return { ok: true, description: "rasm chiqmadi: " + r.description }; }
     return r;
   }
-  return ptg("sendMessage", { chat_id: chat, text: txt, parse_mode: "HTML", disable_web_page_preview: false });
+  return ptg("sendMessage", Object.assign({ chat_id: chat, text: txt, parse_mode: "HTML", disable_web_page_preview: false }, K2));
 }
 /* Trigger (har 5 daqiqa): vaqti kelgan tasdiqlangan postlarni chiqaradi */
 function kanalPost() {
@@ -634,6 +640,26 @@ function kanalPost() {
     const res = String(x.kanal || kanallar()[0] || "").split(",").map(k => k.trim()).filter(String).map(k => { const r = kanalSend(x, k); return k + ": " + (r && r.ok ? "✓" : "✗ " + (r ? r.description : "javob yo'q")); });
     upd("KanalPost", "id", x.id, { holat: res.length && res.every(r => /✓$/.test(r)) ? "Yuborildi" : "Xato", natija: res.join(" | ") || "Kanal ko'rsatilmagan" });
   });
+}
+/* Tayyor muqova (sayt: img/postlar/NN.jpg) va tugmalarni rejadagi postlarga qo'yish */
+const BOYIT = {
+  "09 19:00": ["01", "🎓 Saytni ko'rish | {SAYT}"], "11 19:00": ["02", "🤖 AI Klub haqida | {KLUB}"],
+  "12 19:00": ["03", "✅ Joy band qilish | {EFIR_LINK}"], "13 19:00": ["04", "✅ Joy band qilish | {EFIR_LINK}"],
+  "14 19:00": ["05", "✅ Joy band qilish | {EFIR_LINK}"], "15 10:00": ["06", "✅ Joy band qilish | {EFIR_LINK}"],
+  "16 12:00": ["07", "🎟 Promokodni ishlatish | {BOT}?start=promo_EFIR15"],
+  "19 19:00": ["08", "🔥 Klubga qo'shilish | {BOT}?start=tolov\n📋 Batafsil | {KLUB}"], "21 19:00": ["09", "📋 AI Klub haqida | {KLUB}"],
+  "24 19:00": ["10", "🔥 Klubga qo'shilish | {BOT}?start=tolov"], "26 19:00": ["11", "🔥 Klubga qo'shilish | {BOT}?start=tolov"],
+  "28 10:00": ["12", "🎓 Kabinetga kirish | {SAYT}/kabinet/\n💳 Klubga qo'shilish | {BOT}?start=tolov"]
+};
+function kanalBoyit() {
+  const site = (prop("SAYT") || "https://xusniddintech.uz").replace(/\/$/, ""); let n = 0;
+  rows("KanalPost").forEach(x => {
+    if (x.tur !== "post" || ["Yuborildi", "Yuborilmoqda"].indexOf(x.holat) >= 0 || !x.vaqt) return;
+    const b = BOYIT[Utilities.formatDate(new Date(x.vaqt), TZ, "dd HH:mm")]; if (!b || Utilities.formatDate(new Date(x.vaqt), TZ, "yyyy-MM") !== "2026-12") return;
+    const pt = {}; if (!x.rasm) pt.rasm = site + "/img/postlar/" + b[0] + ".jpg"; if (!x.tugmalar) pt.tugmalar = b[1];
+    if (Object.keys(pt).length) { upd("KanalPost", "id", x.id, pt); n++; }
+  });
+  return { ok: true, n: n };
 }
 /* Tayyor reja: 9–28-dekabr (qoralama — tasdiqlamaguncha chiqmaydi) */
 function kanalSeed() {
