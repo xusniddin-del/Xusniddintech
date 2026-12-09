@@ -245,7 +245,7 @@ function api(d) {
   if (a === "kanal") return { ok: true, vars: (k => ({ SAYT: k[0], KLUB: k[1], BOT: k[2], EFIR_LINK: k[3], EFIR: k[4] }))(kanalMatn("{SAYT}|{KLUB}|{BOT}|{EFIR_LINK}|{EFIR}").split("|")), kanallar: kanallar(), postlar: rows("KanalPost").map(clip).map(x => Object.assign(x, { vaqt: x.vaqt ? new Date(x.vaqt).toISOString() : "" })), bot: !!prop("POST_BOT_TOKEN"), trigger: ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === "kanalPost") };
   if (a === "kanalCheck") { const me2 = ptg("getMe", {}); return { ok: true, bot: me2 && me2.ok ? me2.result.username : "", kanallar: kanallar().map(k => { const c = ptg("getChat", { chat_id: k }); const m = me2 && me2.ok ? ptg("getChatMember", { chat_id: k, user_id: me2.result.id }) : null; return { k: k, nom: c && c.ok ? c.result.title : "", admin: !!(m && m.ok && ["administrator", "creator"].indexOf(m.result.status) >= 0 && m.result.can_post_messages !== false), xato: c && !c.ok ? c.description : "" }; }) }; }
   if (a === "kanalSave") {
-    const r = d.row || {}, o = { vaqt: r.vaqt ? new Date(r.vaqt) : "", kanal: clean(r.kanal, 200), tur: r.tur === "poll" ? "poll" : "post", matn: String(r.matn || "").slice(0, r.tur === "poll" ? 300 : 4000), rasm: clean(r.rasm, 500), variantlar: String(r.variantlar || "").split("\n").map(x => x.trim().slice(0, 100)).filter(String).slice(0, 10).join("\n"), holat: ["Qoralama", "Tasdiqlangan"].indexOf(r.holat) >= 0 ? r.holat : "Qoralama", natija: "" };
+    const r = d.row || {}, o = { vaqt: r.vaqt ? new Date(r.vaqt) : "", kanal: clean(r.kanal, 200), tur: r.tur === "poll" ? "poll" : "post", matn: String(r.matn || "").slice(0, r.tur === "poll" ? 300 : 4000), rasm: /^(drive:[\w-]+|https?:\/\/\S+)$/.test(String(r.rasm || "").trim()) ? String(r.rasm).trim().slice(0, 500) : "", variantlar: String(r.variantlar || "").split("\n").map(x => x.trim().slice(0, 100)).filter(String).slice(0, 10).join("\n"), holat: ["Qoralama", "Tasdiqlangan"].indexOf(r.holat) >= 0 ? r.holat : "Qoralama", natija: "" };
     if (o.tur === "poll" && o.variantlar.split("\n").length < 2) return { ok: false, err: "So'rovnomaga kamida 2 ta variant kerak" };
     if (r.id && rows("KanalPost").some(x => x.id === r.id)) upd("KanalPost", "id", r.id, o); else { o.id = uid("k"); add("KanalPost", o); }
     return { ok: true };
@@ -610,7 +610,8 @@ function kanalMatn(t) {
 function kanalSend(x, chat, preview) {
   const txt = kanalMatn(x.matn);
   if (x.tur === "poll") return ptg("sendPoll", { chat_id: chat, question: txt.slice(0, 300), options: String(x.variantlar).split("\n").filter(String).map(o => ({ text: o })), is_anonymous: true });
-  if (x.rasm) {
+  const okImg = /^(drive:[\w-]+|https?:\/\/\S+)$/.test(String(x.rasm || "").trim());
+  if (okImg) {
     const long = txt.length > 1024, cap = long ? "" : txt;
     let r;
     if (String(x.rasm).indexOf("drive:") === 0) {
@@ -619,6 +620,7 @@ function kanalSend(x, chat, preview) {
       try { r = JSON.parse(UrlFetchApp.fetch("https://api.telegram.org/bot" + t + "/sendPhoto", { method: "post", payload: pl, muteHttpExceptions: true }).getContentText()); } catch (e) { r = { ok: false, description: String(e) }; }
     } else r = ptg("sendPhoto", Object.assign({ chat_id: chat, photo: kanalMatn(x.rasm) }, cap ? { caption: cap, parse_mode: "HTML" } : {}));
     if (r && r.ok && long) return ptg("sendMessage", { chat_id: chat, text: txt, parse_mode: "HTML", disable_web_page_preview: true });
+    if (r && !r.ok) { const t2 = ptg("sendMessage", { chat_id: chat, text: txt, parse_mode: "HTML" }); if (t2 && t2.ok) return { ok: true, description: "rasm chiqmadi: " + r.description }; }
     return r;
   }
   return ptg("sendMessage", { chat_id: chat, text: txt, parse_mode: "HTML", disable_web_page_preview: false });

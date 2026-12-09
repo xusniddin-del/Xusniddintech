@@ -320,7 +320,7 @@
     const chip = h => ({ Qoralama: "", Tasdiqlangan: "o", Yuborildi: "g", Xato: "r", Yuborilmoqda: "o" }[h] || "");
     const VR = K.vars || {}, sub = t => String(t || "").replace(/\{(SAYT|KLUB|BOT|EFIR_LINK|EFIR)\}/g, (m, k) => VR[k] || m);
     const plain = t => sub(t).replace(/<[^>]+>/g, "");
-    const imgUrl = r => !r ? "" : String(r).indexOf("drive:") === 0 ? "https://drive.google.com/thumbnail?id=" + String(r).slice(6) + "&sz=w1000" : String(r).indexOf("data:") === 0 ? r : sub(r);
+    const imgUrl = r => !r || !/^(drive:|https?:\/\/|data:)/.test(String(r)) ? "" : String(r).indexOf("drive:") === 0 ? "https://drive.google.com/thumbnail?id=" + String(r).slice(6) + "&sz=w1000" : String(r).indexOf("data:") === 0 ? r : sub(r);
     const rich = t => esc(sub(t)).replace(/&lt;(\/?)(b|i|u|s|code)&gt;/g, "<$1$2>").replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
     const tgView = (x, img) => { const ch = String(x.kanal || "").split(",")[0].trim() || "Kanal"; return x.tur === "poll"
         ? `<div class="tgv"><div class="tgb"><div class="ch">${esc(ch)}</div><div class="tgp"><b>${esc(sub(x.matn))}</b><small>Anonim so'rovnoma</small>${String(x.variantlar || "").split("\n").filter(String).map(o => `<div class="o"><i></i>${esc(o)}</div>`).join("")}</div><div class="ft">${x.vaqt ? new Date(x.vaqt).toTimeString().slice(0, 5) : ""}</div></div></div>`
