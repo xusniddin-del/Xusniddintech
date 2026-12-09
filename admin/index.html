@@ -341,7 +341,7 @@
       const m = modal(`<div class="row"><b>${x.id ? "Tahrirlash" : poll ? "Yangi so'rovnoma" : "Yangi post"}</b><button class="btn g sm sp" data-x>Yopish</button></div>
         <div class="kgrid"><div style="display:grid;gap:12px">
           <div class="form2"><label>Sana va vaqt<input type="datetime-local" id="kv" value="${esc(loc)}"></label><label>Kanal(lar)<input id="kk" value="${esc(x.kanal || K.kanallar[0] || "")}" placeholder="@kanal1,@kanal2"></label></div>
-          ${poll ? "" : `<div style="display:grid;gap:8px"><span style="font-size:13px;font-weight:600;color:var(--mut)">Rasm (ixtiyoriy)</span><div class="kimg" id="ki"></div><div class="row"><label class="btn g sm" style="cursor:pointer">⬆ Kompyuterdan yuklash<input type="file" accept="image/*" id="kf" hidden></label><button class="btn bad sm" id="kx" hidden>Rasmni olib tashlash</button></div></div>`}
+          ${poll ? "" : `<div style="display:grid;gap:8px"><span style="font-size:13px;font-weight:600;color:var(--mut)">Rasm (ixtiyoriy)</span><div class="kimg" id="ki"></div><div class="row"><label class="btn g sm" style="cursor:pointer">⬆ Kompyuterdan yuklash<input type="file" accept="image/png,image/jpeg,image/webp" id="kf" style="position:absolute;width:1px;height:1px;opacity:0"></label><button class="btn bad sm" id="kx" hidden>Rasmni olib tashlash</button></div><div id="kst" style="font-size:13.5px;font-weight:600"></div></div>`}
           <label>${poll ? "Savol (300 belgigacha)" : "Matn"}<textarea id="km" style="min-height:${poll ? 80 : 200}px">${esc(x.matn || "")}</textarea></label>
           ${poll ? `<label>Variantlar (har biri yangi qatorda, 2–10 ta)<textarea id="ko">${esc(x.variantlar || "")}</textarea></label>` : ""}
           <p class="mut" style="font-size:12.5px">Belgilar: {EFIR} — efir sanasi, {EFIR_LINK} — efirga ro'yxat, {KLUB} — klub sahifasi, {BOT} — bot. Formatlash: &lt;b&gt;qalin&lt;/b&gt;, &lt;i&gt;kursiv&lt;/i&gt;.</p>
@@ -350,9 +350,22 @@
       m.querySelector(".box").classList.add("wide");
       const cur = () => ({ tur: x.tur, kanal: $("#kk", m).value, vaqt: $("#kv", m).value ? new Date($("#kv", m).value).toISOString() : "", matn: $("#km", m).value, variantlar: poll ? $("#ko", m).value : "", rasm });
       const draw = () => { $("#kp", m).innerHTML = tgView(cur(), local); if (!poll) { const u = local || imgUrl(rasm); $("#ki", m).innerHTML = u ? `<img src="${esc(u)}" alt="">` : `<span class="mut" style="font-size:13px">Rasm yo'q</span>`; $("#kx", m).hidden = !u; } };
-      m.querySelectorAll("textarea,input").forEach(i => i.addEventListener("input", draw)); draw();
+      m.querySelectorAll("textarea,input:not([type=file])").forEach(i => i.addEventListener("input", draw)); draw();
+      const st = (t, c) => { const e = $("#kst", m); if (e) { e.textContent = t; e.style.color = c === "bad" ? "var(--bad)" : c === "ok" ? "var(--ok)" : "var(--mut)"; } };
       if (!poll) {
-        $("#kf", m).onchange = async e => { const f = e.target.files[0]; if (!f) return; let du; try { du = await shrink(f); } catch (er) { return toast("Rasmni o'qib bo'lmadi"); } local = du; draw(); toast("Yuklanmoqda…"); let r; try { r = await call("kanalUpload", { data: du }); } catch (er) { r = { err: "Server javob bermadi (Drive ruxsati yoki eski kod)" }; } if (!r.ok) { local = ""; draw(); $("#ki", m).innerHTML = `<span style="color:var(--bad);font-size:13.5px;padding:10px;text-align:center">❌ Rasm saqlanmadi: ${esc(r.err === "Noma'lum amal" ? "Apps Script'da eski kod — Deploy → New version qiling" : r.err || "noma'lum xato")}</span>`; return; } rasm = r.rasm; draw(); toast("Rasm yuklandi ✓ — endi Saqlash ni bosing"); };
+        $("#kf", m).addEventListener("change", async e => {
+          const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+          st("Rasm o'qilmoqda… (" + f.name + ")");
+          if (!/^image\/(png|jpeg|webp)$/.test(f.type)) return st("❌ Bu format qo'llanmaydi (" + (f.type || f.name.split(".").pop()) + "). JPG yoki PNG tanlang.", "bad");
+          let du; try { du = await shrink(f); } catch (er) {
+            if (f.size > 6e6) return st("❌ Rasmni o'qib bo'lmadi va u juda katta.", "bad");
+            du = await new Promise(ok => { const rd = new FileReader(); rd.onload = () => ok(rd.result); rd.onerror = () => ok(""); rd.readAsDataURL(f); }); if (!du) return st("❌ Rasmni o'qib bo'lmadi.", "bad");
+          }
+          local = du; draw(); st("Serverga yuklanmoqda… (" + Math.round(du.length * .75 / 1024) + " KB)");
+          let r; try { r = await call("kanalUpload", { data: du }); } catch (er) { r = { err: "Server javob bermadi — Apps Script'da Drive ruxsatini bering (sertSinov → Run → Allow) va Deploy → New version qiling" }; }
+          if (!r || !r.ok) { local = ""; draw(); return st("❌ Rasm saqlanmadi: " + (r && r.err === "Noma'lum amal" ? "Apps Script'da eski kod — Deploy → New version qiling" : (r && r.err) || "noma'lum xato"), "bad"); }
+          rasm = r.rasm; draw(); st("✓ Rasm yuklandi. Endi pastdagi «Saqlash» ni bosing.", "ok");
+        });
         $("#kx", m).onclick = () => { rasm = ""; local = ""; draw(); };
       }
       const save = async holat => { const r = await call("kanalSave", { row: Object.assign({ id: x.id, holat }, cur(), { tur: poll ? "poll" : "post" }) }); if (!r.ok) return toast(r.err || "Xatolik"); toast("Saqlandi ✓"); m.remove(); kanal(V); };
