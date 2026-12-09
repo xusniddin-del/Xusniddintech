@@ -70,7 +70,7 @@
   const { call, esc, som, date, day, $, toast } = XT;
   const root = document.getElementById("root");
   let A = null, ME = null;
-  const NAV = [["dash", "Umumiy", IC.sun], ["daromad", "Daromad va voronka", IC.chart], ["arizalar", "Arizalar", IC.inbox], ["tolovlar", "To'lovlar", IC.card], ["users", "O'quvchilar", IC.users], ["vazifalar", "Vazifalar", IC.task], ["kurslar", "Kurslar va darslar", IC.book], ["efirlar", "Efirlar", IC.live], ["kanal", "Kanal rejasi", IC.cal], ["promo", "Promokodlar", IC.gift], ["sert", "Sertifikat", IC.badge], ["eslatma", "Avto-eslatmalar", IC.bell], ["xabar", "Xabar yuborish", IC.send]];
+  const NAV = [["dash", "Umumiy", IC.sun], ["daromad", "Daromad va voronka", IC.chart], ["arizalar", "Arizalar", IC.inbox], ["tolovlar", "To'lovlar", IC.card], ["users", "O'quvchilar", IC.users], ["vazifalar", "Vazifalar", IC.task], ["kurslar", "Kurslar va darslar", IC.book], ["efirlar", "Efirlar", IC.live], ["mk", "Bepul darslar", IC.gift], ["kanal", "Kanal rejasi", IC.cal], ["promo", "Promokodlar", IC.gift], ["sert", "Sertifikat", IC.badge], ["eslatma", "Avto-eslatmalar", IC.bell], ["xabar", "Xabar yuborish", IC.send]];
 
   async function boot() {
     if (!XT.token && !XT.DEMO) return XT.login(root, "Admin <span class='it'>panel</span>", "Faqat adminlar uchun. Telegram orqali kiring.");
@@ -79,7 +79,7 @@
     if (!ME.user.admin) { root.innerHTML = `<div class="login"><div class="card box"><h1>Ruxsat yo'q</h1><p class="mut">Bu sahifa faqat adminlar uchun.</p><a class="btn p" href="../kabinet/">Kabinetga o'tish</a></div></div>`; return; }
     await load(); shell(); route();
   }
-  const NEED = "12.09-8";
+  const NEED = "12.09-9";
   async function load() { A = await call("adm"); }
   const reload = async () => { await load(); shell(); route(); };
 
@@ -105,7 +105,7 @@
     if (v === "chiqish") { call("logout").catch(() => {}).finally(() => { XT.setToken(""); location.hash = ""; location.reload(); }); return; }
     XT.mark(v);
     $("#ttl").textContent = (NAV.find(n => n[0] === v) || NAV[0])[1];
-    const V = $("#v"); ({ dash, daromad, arizalar, tolovlar, users, vazifalar, kurslar, efirlar, kanal, promo, sert, eslatma, xabar }[v] || dash)(V);
+    const V = $("#v"); ({ dash, daromad, arizalar, tolovlar, users, vazifalar, kurslar, efirlar, mk, kanal, promo, sert, eslatma, xabar }[v] || dash)(V);
   }
   const uName = id => { const u = A.users.find(x => String(x.id) === String(id)); return u ? u.ism : id; };
   const tarif = id => (A.tariflar.find(t => t.id === id) || { nom: id }).nom;
@@ -316,6 +316,45 @@
     $("#np").onclick = () => ed({ faol: true });
     V.querySelectorAll("[data-p]").forEach(b => b.onclick = () => ed(A.promokodlar.find(x => x.id === b.dataset.p)));
     V.querySelectorAll("[data-cp]").forEach(b => b.onclick = async () => { const l = "https://t.me/" + (ME.bot || "") + "?start=promo_" + b.dataset.cp; try { await navigator.clipboard.writeText(l); toast("Havola nusxalandi"); } catch (e) { prompt("Havola:", l); } });
+  }
+
+  /* ---------- Bepul darslar (master-klass) ---------- */
+  function mk(V) {
+    const M = (A.masterklass || []).slice().sort((a, b) => new Date(b.sana || 0) - new Date(a.sana || 0)), RG = A.mkRoyxat || [];
+    const site = location.origin.indexOf("github.io") > 0 ? "https://xusniddintech.uz" : location.origin;
+    const url = (m, s) => site + "/bepul/?m=" + encodeURIComponent(m.slug) + (s ? "&s=" + encodeURIComponent(s) : "");
+    const of = id => RG.filter(r => r.mk_id === id), on = m => m.faol === true || m.faol === "TRUE";
+    const cp = async t => { try { await navigator.clipboard.writeText(t); toast("Nusxalandi"); } catch (e) { prompt("Nusxa oling:", t); } };
+    const tally = L => { const c = {}; L.forEach(r => { const k = r.manba || "to'g'ridan"; c[k] = (c[k] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1]); };
+    const week = RG.filter(r => new Date(r.sana) > Date.now() - 7 * 864e5).length;
+    V.innerHTML = `<div class="row"><p class="mut">Odam sahifada ism va telefon yozadi, keyin yopiq guruh havolasini oladi. Guruh havolasini hech kim tashqarida ko'rmaydi.</p><button class="btn p sm sp" id="nm">+ Bepul dars</button></div>
+      <div class="grid3" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:16px">
+        <div class="card pad stat"><span>Jami yozilganlar</span><b>${RG.length}</b></div>
+        <div class="card pad stat"><span>Oxirgi 7 kun</span><b>${week}</b></div>
+        <div class="card pad stat"><span>Faol sahifalar</span><b>${M.filter(on).length}</b></div></div>
+      ${M.length ? M.map(m => { const L = of(m.id), T = tally(L); return `<div class="card pad" style="display:grid;gap:12px;margin-bottom:14px">
+        <div class="row" style="align-items:flex-start"><div><b style="font-size:18px">${esc(m.nom)}</b><div class="mut" style="font-size:13px">${m.sana ? esc(date(m.sana)) : "Sana belgilanmagan"} · <span class="chip ${on(m) ? "g" : "r"}">${on(m) ? "Ochiq" : "Yopiq"}</span></div></div>
+          <div class="sp" style="text-align:right"><b style="font-size:28px">${L.length}</b><div class="mut" style="font-size:12px">yozilgan</div></div></div>
+        <div style="display:grid;gap:8px;padding:12px 14px;border-radius:14px;background:var(--wrap);font-size:14px">
+          <div class="row"><span class="mut">Sahifa</span><a href="${esc(url(m))}" target="_blank" class="sp" style="font-family:var(--mono);word-break:break-all">${esc(url(m).replace(/^https?:\/\//, ""))}</a></div>
+          <div class="row"><span class="mut">Yopiq guruh</span>${m.havola ? `<a href="${esc(m.havola)}" target="_blank" class="sp" style="font-family:var(--mono);word-break:break-all">${esc(m.havola)}</a>` : `<span class="chip r sp">Havola qo'yilmagan</span>`}</div>
+          ${T.length ? `<div class="row"><span class="mut">Qayerdan keldi</span><span class="sp">${T.map(([k, n]) => `<span class="chip" style="margin-left:4px">${esc(k)}: <b>${n}</b></span>`).join("")}</span></div>` : ""}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn p sm" data-cpl="${esc(m.id)}">Havolani nusxalash</button><button class="btn g sm" data-rk="${esc(m.id)}">Reklama havolasi</button><button class="btn g sm" data-ls="${esc(m.id)}">Ro'yxat (${L.length})</button><button class="btn g sm" data-em="${esc(m.id)}">✎ Tahrirlash</button></div></div>`; }).join("")
+        : `<div class="card empty"><span class="ei">${IC.gift}</span><h3>Bepul dars yo'q</h3><p>Masalan: «AI bilan 30 daqiqada sayt» — sana, sarlavha va yopiq guruh havolasini kiriting.</p></div>`}`;
+    const ed = m => form("Masterklass", m, [["nom", "Nomi (o'zingiz uchun)", "text", "w"], ["slug", "Sahifa manzili (lotincha, masalan ai-sayt)"], ["sana", "Sana va vaqt", "datetime-local"], ["sarlavha", "Sahifadagi katta sarlavha", "text", "w"], ["tavsif", "Qisqa va'da (1–2 gap)", "area"], ["havola", "Yopiq guruh/kanal havolasi (https://t.me/+...)", "text", "w"], ["faol", "Ochiq (ro'yxatdan o'tish mumkin)", "check", "w"]], m.id ? "Bepul darsni tahrirlash" : "Yangi bepul dars");
+    $("#nm").onclick = () => ed({ faol: true });
+    const F = id => M.find(x => x.id === id);
+    V.querySelectorAll("[data-em]").forEach(b => b.onclick = () => ed(F(b.dataset.em)));
+    V.querySelectorAll("[data-cpl]").forEach(b => b.onclick = () => cp(url(F(b.dataset.cpl))));
+    V.querySelectorAll("[data-rk]").forEach(b => b.onclick = () => { const m = F(b.dataset.rk);
+      modal(`<div class="row"><b>Reklama havolalari</b><button class="btn g sm sp" data-x>Yopish</button></div><p class="mut" style="font-size:13px">Har bir reklamaga alohida havola bering — kim qayerdan kelgani ro'yxatda ko'rinadi.</p>
+        <div style="display:grid;gap:8px">${["instagram", "telegram", "reklama", "youtube", "yuksak"].map(s => `<div class="row" style="padding:10px 12px;border-radius:12px;background:var(--wrap)"><b style="min-width:90px">${s}</b><span class="mut" style="font-family:var(--mono);font-size:12px;word-break:break-all">${esc(url(m, s).replace(/^https?:\/\//, ""))}</span><button class="btn g sm sp" data-c="${esc(url(m, s))}">Nusxa</button></div>`).join("")}
+        <label>O'zingiz nom bering<div style="display:flex;gap:8px"><input id="cs" placeholder="masalan: bloger-ali"><button class="btn p sm" id="cg">Nusxa</button></div></label></div>`,
+        w => { w.querySelectorAll("[data-c]").forEach(x => x.onclick = () => cp(x.dataset.c)); $("#cg", w).onclick = () => { const v = $("#cs", w).value.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-"); if (v) cp(url(m, v)); }; }); });
+    V.querySelectorAll("[data-ls]").forEach(b => b.onclick = () => { const m = F(b.dataset.ls), L = of(m.id).slice().sort((a, c) => new Date(c.sana) - new Date(a.sana));
+      modal(`<div class="row"><b>${esc(m.nom)} — ${L.length} kishi</b><button class="btn g sm sp" id="xe">⬇ Excel</button><button class="btn g sm" data-x>Yopish</button></div>
+        <div class="tw" style="max-height:60vh;overflow:auto"><table class="stack"><thead><tr><th>Ism</th><th>Telefon</th><th>Manba</th><th>Sana</th></tr></thead><tbody>${L.map(r => `<tr><td data-l="Ism">${esc(r.ism)}</td><td data-l="Telefon"><a href="tel:${esc(r.telefon)}">${esc(r.telefon)}</a></td><td data-l="Manba"><span class="chip">${esc(r.manba || "to'g'ridan")}</span></td><td data-l="Sana" class="mut">${esc(date(r.sana))}</td></tr>`).join("") || `<tr><td colspan="4" class="empty">Hali hech kim yozilmagan</td></tr>`}</tbody></table></div>`,
+        w => { $("#xe", w).onclick = () => csv("bepul-" + m.slug, [["ism", "Ism"], ["telefon", "Telefon"], ["manba", "Manba"], [r => date(r.sana), "Sana"]], L); }); });
   }
 
   /* ---------- Kanal rejasi ---------- */

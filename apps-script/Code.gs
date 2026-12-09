@@ -58,6 +58,8 @@ const S = {
   Sertifikatlar: ["id", "sana", "tg_id", "ism", "kurs_id", "kurs"],
   KanalPost: ["id", "vaqt", "kanal", "tur", "matn", "rasm", "variantlar", "holat", "natija", "tugmalar"],
   EfirRoyxat: ["efir_id", "tg_id", "ism", "sana"],
+  Masterklass: ["id", "slug", "nom", "sana", "sarlavha", "tavsif", "havola", "faol"],
+  MKRoyxat: ["id", "sana", "mk_id", "mk", "ism", "telefon", "manba"],
   Sessiyalar: ["token", "tg_id", "sana", "qurilma"]
 };
 const HDR = {};
@@ -100,7 +102,7 @@ function botName() {
 }
 
 /* ---------------- KIRISH NUQTALARI ---------------- */
-const VER = "12.09-8"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
+const VER = "12.09-9"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
 function doGet() { return out({ ok: true, bot: botName(), ver: VER }); }
 function doPost(e) {
   let d = {};
@@ -153,6 +155,28 @@ function api(d) {
     const r = add("Arizalar", { id: uid("a"), sana: NOW(), ism: clean(d.ism, 80), telefon: phone, yosh: clean(d.yosh, 3), format: clean(d.format, 10), kurs: clean(d.kurs, 120), vaqt: clean(d.vaqt, 20), ota_ona: clean(d.ota_ona, 20), sahifa: clean(d.sahifa, 60), holat: "Yangi", izoh: "" });
     toAdmins(["🆕 <b>Yangi ariza</b>", "", "👤 " + esc(r.ism) + " (" + esc(r.yosh) + " yosh)", "📞 " + esc(r.telefon), "🎓 " + esc(r.kurs), "📍 " + (r.format === "onlayn" ? "Onlayn" : "Oflayn · Marg'ilon") + (r.vaqt ? " · " + esc(r.vaqt) : ""), r.ota_ona ? "👨‍👩‍👦 Ota-ona: " + esc(r.ota_ona) : ""].filter(String).join("\n"));
     return { ok: true };
+  }
+
+  if (a === "mkInfo") {
+    const pubMk = m => ({ slug: m.slug, nom: m.nom, sana: m.sana ? new Date(m.sana).toISOString() : "", sarlavha: m.sarlavha, tavsif: m.tavsif });
+    const L = rows("Masterklass").filter(m => m.faol === true || m.faol === "TRUE");
+    if (!d.slug) return { ok: true, list: L.map(pubMk) };
+    const m = L.find(x => String(x.slug) === String(d.slug)); return m ? { ok: true, mk: pubMk(m) } : { ok: false, err: "Topilmadi" };
+  }
+  if (a === "mkReg") {
+    const m = rows("Masterklass").find(x => String(x.slug) === String(d.slug) && (x.faol === true || x.faol === "TRUE"));
+    if (!m) return { ok: false, err: "Master-klass topilmadi" };
+    const phone = clean(d.telefon).replace(/[^\d+]/g, ""), ism = clean(d.ism, 80);
+    if (ism.length < 2 || !/^\+998\d{9}$/.test(phone)) return { ok: false, err: "Ism va telefonni to'g'ri yozing" };
+    const lk = LockService.getScriptLock(); lk.waitLock(10000);
+    try {
+      if (!rows("MKRoyxat").some(r => r.mk_id === m.id && String(r.telefon) === phone)) {
+        add("MKRoyxat", { id: uid("r"), sana: NOW(), mk_id: m.id, mk: m.nom, ism: ism, telefon: phone, manba: clean(d.manba, 40) || "to'g'ridan" });
+        const n = rows("MKRoyxat").filter(r => r.mk_id === m.id).length;
+        toAdmins(["🎟 <b>Bepul darsga yozildi</b> (" + n + "-kishi)", "", "📌 " + esc(m.nom), "👤 " + esc(ism), "📞 " + esc(phone), "📣 Manba: " + esc(clean(d.manba, 40) || "to'g'ridan")].join("\n"));
+      }
+    } finally { lk.releaseLock(); }
+    return { ok: true, havola: m.havola };
   }
 
   if (a === "loginStart") {
@@ -227,7 +251,7 @@ function api(d) {
 
   if (a === "adm") {
     const R = n => rows(n).map(clip);
-    return { ok: true, arizalar: R("Arizalar"), users: R("Foydalanuvchilar"), obunalar: R("Obunalar"), tolovlar: R("Tolovlar"), kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), efirRoyxat: R("EfirRoyxat"), progress: R("Progress"), promokodlar: R("Promokodlar"), sertifikatlar: R("Sertifikatlar"), tariflar: TARIFLAR, tezcheck: tcOn(), bot: botName(), ver: VER,
+    return { ok: true, arizalar: R("Arizalar"), users: R("Foydalanuvchilar"), obunalar: R("Obunalar"), tolovlar: R("Tolovlar"), kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), efirRoyxat: R("EfirRoyxat"), progress: R("Progress"), promokodlar: R("Promokodlar"), sertifikatlar: R("Sertifikatlar"), masterklass: R("Masterklass"), mkRoyxat: R("MKRoyxat"), tariflar: TARIFLAR, tezcheck: tcOn(), bot: botName(), ver: VER,
       avto: { promo: sotuvKod(), n1: Number(prop("SOTUV_N1") || 0), n2: Number(prop("SOTUV_N2") || 0), yoqilgan: ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === "sotuv") } };
   }
   if (a === "sertCfg") return { ok: true, s: sigs().map(g => { let img = ""; if (g.file) { try { const b = DriveApp.getFileById(g.file).getBlob(); img = "data:" + b.getContentType() + ";base64," + Utilities.base64Encode(b.getBytes()); } catch (e) {} } return { n: g.n, ism: g.ism, rol: g.rol, img: img }; }) };
@@ -282,14 +306,15 @@ function api(d) {
     return { ok: true, img: "data:" + b.getContentType() + ";base64," + Utilities.base64Encode(b.getBytes()) };
   }
   if (a === "save") {
-    const n = d.sheet; if (["Kurslar", "Darslar", "Efirlar", "Promokodlar"].indexOf(n) < 0) return { ok: false };
+    const n = d.sheet; if (["Kurslar", "Darslar", "Efirlar", "Promokodlar", "Masterklass"].indexOf(n) < 0) return { ok: false };
     const o = {}; S[n].forEach(k => { if (d.row[k] !== undefined) o[k] = k === "vazifa" || k === "tavsif" ? clean(d.row[k], 2000) : clean(d.row[k]); });
     if (o.youtube) o.youtube = ytId(o.youtube);
+    if (n === "Masterklass") { o.slug = String(o.slug || o.nom || "").toLowerCase().replace(/['ʻʼ‘’`]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40); if (!o.slug || !o.nom) return { ok: false, err: "Nom va manzil kerak" }; if (rows(n).some(r => r.slug === o.slug && String(r.id) !== String(o.id))) return { ok: false, err: "Bu manzil band" }; if (o.havola && !/^https:\/\//.test(o.havola)) return { ok: false, err: "Guruh havolasi https:// bilan boshlansin" }; }
     if (n === "Promokodlar") { o.kod = String(o.kod || "").toUpperCase().replace(/[^A-Z0-9_-]/g, ""); if (!o.kod || !(Number(o.foiz) > 0 && Number(o.foiz) < 100)) return { ok: false, err: "Kod va foiz (1–99) kerak" }; if (rows(n).some(r => r.kod === o.kod && String(r.id) !== String(o.id))) return { ok: false, err: "Bu kod allaqachon bor" }; if (!o.id) o.ishlatildi = 0; }
     if (o.id && rows(n).some(r => String(r.id) === String(o.id))) upd(n, "id", o.id, o); else { o.id = o.id || uid(n[0].toLowerCase()); add(n, o); }
     return { ok: true, id: o.id };
   }
-  if (a === "remove") { if (["Kurslar", "Darslar", "Efirlar", "Arizalar", "Promokodlar"].indexOf(d.sheet) < 0) return { ok: false }; return { ok: del(d.sheet, "id", d.id) }; }
+  if (a === "remove") { if (["Kurslar", "Darslar", "Efirlar", "Arizalar", "Promokodlar", "Masterklass"].indexOf(d.sheet) < 0) return { ok: false }; return { ok: del(d.sheet, "id", d.id) }; }
   if (a === "grade") {
     const t = upd("Topshiriqlar", "id", d.id, { holat: "Baholandi", baho: clean(d.baho, 5), izoh: clean(d.izoh, 1000) });
     if (t) { const ds = rows("Darslar").find(x => x.id === t.dars_id); send(t.tg_id, "📝 <b>Vazifangiz tekshirildi</b>\n📚 " + esc(ds ? ds.nom : "") + "\n⭐ Baho: " + esc(t.baho) + "/10" + (t.izoh ? "\n💬 " + esc(t.izoh) : "")); }
