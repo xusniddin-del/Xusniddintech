@@ -39,6 +39,17 @@
 .fn .pc{text-align:right;font-weight:700}.fn .pc small{display:block;font-weight:500;color:var(--mut);font-size:12px}
 @media(max-width:700px){.fn .st2{grid-template-columns:1fr 70px}.fn .st2>b{grid-column:1/-1}.hb .r2{grid-template-columns:1fr auto}.hb .r2 .tr{grid-column:1/-1;grid-row:2}}
 .ucard .grid4 .stat b{font-size:30px}
+.tgv{background:#8fb3a1;border-radius:16px;padding:16px;display:grid;justify-items:start}
+.tgb{max-width:420px;width:100%;background:#fff;color:#000;border-radius:14px 14px 14px 4px;overflow:hidden;box-shadow:0 1px 1px rgba(0,0,0,.15);font:14.5px/1.4 -apple-system,"Segoe UI",Roboto,sans-serif}
+.tgb img{display:block;width:100%;max-height:420px;object-fit:cover}
+.tgb .tx{padding:8px 12px 6px;white-space:pre-wrap;overflow-wrap:anywhere}.tgb .tx a{color:#168acd;text-decoration:none}.tgb .tx code{font-family:var(--mono);font-size:13px;color:#c03}
+.tgb .ft{padding:0 10px 6px;text-align:right;font-size:12px;color:#8a9aa6}
+.tgb .ch{padding:8px 12px 0;font-weight:700;color:#168acd;font-size:14px}
+.tgp{padding:10px 12px;display:grid;gap:8px}.tgp b{font-size:15px}.tgp small{color:#8a9aa6}.tgp .o{display:flex;align-items:center;gap:10px;font-size:14.5px}.tgp .o i{width:18px;height:18px;border-radius:50%;border:2px solid #b5c3cc;flex:none}
+.kimg{border-radius:14px;overflow:hidden;background:var(--card);border:1px dashed var(--line);min-height:90px;display:grid;place-items:center}
+.kimg img{display:block;width:100%;max-height:220px;object-fit:cover}
+.kgrid{display:grid;grid-template-columns:1fr 380px;gap:18px;align-items:start}@media(max-width:900px){.kgrid{grid-template-columns:1fr}}
+.modal .box.wide{width:min(1000px,100%)}
 </style>
 </head>
 <body>
@@ -307,33 +318,56 @@
     const dk = d => { const x = new Date(d); return x.getFullYear() + "-" + x.getMonth() + "-" + x.getDate(); };
     const days = [...new Set(P.map(x => dk(x.vaqt)))];
     const chip = h => ({ Qoralama: "", Tasdiqlangan: "o", Yuborildi: "g", Xato: "r", Yuborilmoqda: "o" }[h] || "");
-    const plain = t => String(t).replace(/<[^>]+>/g, "").replace(/\{EFIR_LINK\}|\{BOT\}|\{KLUB\}|\{SAYT\}/g, "🔗").replace(/\{EFIR\}/g, "15-dekabr");
+    const VR = K.vars || {}, sub = t => String(t || "").replace(/\{(SAYT|KLUB|BOT|EFIR_LINK|EFIR)\}/g, (m, k) => VR[k] || m);
+    const plain = t => sub(t).replace(/<[^>]+>/g, "");
+    const imgUrl = r => !r ? "" : String(r).indexOf("drive:") === 0 ? "https://drive.google.com/thumbnail?id=" + String(r).slice(6) + "&sz=w1000" : String(r).indexOf("data:") === 0 ? r : sub(r);
+    const rich = t => esc(sub(t)).replace(/&lt;(\/?)(b|i|u|s|code)&gt;/g, "<$1$2>").replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+    const tgView = (x, img) => { const ch = String(x.kanal || "").split(",")[0].trim() || "Kanal"; return x.tur === "poll"
+        ? `<div class="tgv"><div class="tgb"><div class="ch">${esc(ch)}</div><div class="tgp"><b>${esc(sub(x.matn))}</b><small>Anonim so'rovnoma</small>${String(x.variantlar || "").split("\n").filter(String).map(o => `<div class="o"><i></i>${esc(o)}</div>`).join("")}</div><div class="ft">${x.vaqt ? new Date(x.vaqt).toTimeString().slice(0, 5) : ""}</div></div></div>`
+        : `<div class="tgv"><div class="tgb">${img || x.rasm ? `<img src="${esc(img || imgUrl(x.rasm))}" alt="">` : `<div class="ch">${esc(ch)}</div>`}<div class="tx">${rich(x.matn)}</div><div class="ft">${x.vaqt ? new Date(x.vaqt).toTimeString().slice(0, 5) : ""}</div></div></div>`; };
+    const shrink = f => new Promise((ok, no) => { const rd = new FileReader(); rd.onerror = no; rd.onload = () => { const im = new Image(); im.onerror = no; im.onload = () => { const sc = Math.min(1, 1600 / Math.max(im.width, im.height)), cv = document.createElement("canvas"); cv.width = Math.round(im.width * sc); cv.height = Math.round(im.height * sc); cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); ok(cv.toDataURL("image/jpeg", .88)); }; im.src = rd.result; }; rd.readAsDataURL(f); });
     V.innerHTML = `<div class="card pad" style="display:grid;gap:12px">
         <div class="row"><b style="font-size:17px">Kanallar</b><span class="chip ${K.trigger ? "g" : "r"}">${K.trigger ? "Avtomatik chiqarish yoqilgan" : "avtoUlash'ni Run qiling"}</span><span class="chip ${K.bot ? "g" : "o"}">${K.bot ? "Post bot ulangan" : "POST_BOT_TOKEN yo'q — asosiy bot ishlatiladi"}</span><button class="btn g sm sp" id="kc">Tekshirish</button></div>
         <div id="kl" class="row" style="gap:8px">${K.kanallar.length ? K.kanallar.map(k => `<span class="chip">${esc(k)}</span>`).join("") : `<span class="mut" style="font-size:14px">Script Properties'ga <b>KANALLAR</b> qo'shing: <code>@kanal1,@kanal2</code></span>`}</div></div>
       <div class="row"><button class="btn p sm" id="np">+ Post</button><button class="btn g sm" id="nq">+ So'rovnoma</button>${P.length ? "" : `<button class="btn g sm" id="sd">✨ Tayyor rejani qo'shish (9–28-dekabr)</button>`}${dr.length ? `<button class="btn ok sm sp" id="ap">Hammasini tasdiqlash (${dr.length})</button>` : ""}</div>
-      ${dr.length ? `<p class="mut" style="font-size:13.5px">«Qoralama» postlar chiqmaydi. Ko'rib chiqing, kerak bo'lsa tahrirlang va tasdiqlang. «👁» tugmasi postni avval sizga botda ko'rsatadi.</p>` : ""}
-      ${P.length ? days.map(dd => { const L = P.filter(x => dk(x.vaqt) === dd), d0 = new Date(L[0].vaqt); return `<div style="display:grid;gap:8px"><b style="font-size:15px">${HF[d0.getDay()]}, ${d0.getDate()}-${OY[d0.getMonth()]}</b><div class="list">${L.map(x => `<div class="li" style="align-items:flex-start"><span class="ii" style="background:${x.tur === "poll" ? "var(--blueb);color:var(--blue)" : "var(--orsoft);color:var(--orink)"}">${x.tur === "poll" ? IC.chart : IC.send}</span><span style="flex:1;min-width:0"><b>${new Date(x.vaqt).toTimeString().slice(0, 5)} · ${x.tur === "poll" ? "So'rovnoma" : "Post"} <span class="mut" style="font-weight:500">· ${esc(x.kanal)}</span></b><small style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(plain(x.matn))}</small>${x.holat === "Xato" ? `<small style="color:var(--bad)">${esc(x.natija)}</small>` : ""}</span><span class="chip ${chip(x.holat)}">${esc(x.holat)}</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn g sm" data-pv="${esc(x.id)}" title="Menga ko'rsatish">👁</button>${x.holat === "Yuborildi" ? "" : `<button class="btn g sm" data-ed="${esc(x.id)}">✎</button>`}${x.holat === "Qoralama" ? `<button class="btn ok sm" data-ok="${esc(x.id)}">✓</button>` : ""}</span></div>`).join("")}</div></div>`; }).join("")
+      ${dr.length ? `<p class="mut" style="font-size:13.5px">«Qoralama» postlar chiqmaydi. Ko'rib chiqing, kerak bo'lsa tahrirlang va tasdiqlang. «👁» — Telegram'da qanday ko'rinishini shu yerda ko'rasiz, «✎» — tahrirlash va rasm yuklash, «✓» — tasdiqlash.</p>` : ""}
+      ${P.length ? days.map(dd => { const L = P.filter(x => dk(x.vaqt) === dd), d0 = new Date(L[0].vaqt); return `<div style="display:grid;gap:8px"><b style="font-size:15px">${HF[d0.getDay()]}, ${d0.getDate()}-${OY[d0.getMonth()]}</b><div class="list">${L.map(x => `<div class="li" style="align-items:flex-start"><span class="ii" style="background:${x.tur === "poll" ? "var(--blueb);color:var(--blue)" : "var(--orsoft);color:var(--orink)"}">${x.tur === "poll" ? IC.chart : IC.send}</span>${x.rasm ? `<img src="${esc(imgUrl(x.rasm))}" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none">` : ""}<span style="flex:1;min-width:0"><b>${new Date(x.vaqt).toTimeString().slice(0, 5)} · ${x.tur === "poll" ? "So'rovnoma" : "Post"} <span class="mut" style="font-weight:500">· ${esc(x.kanal)}</span></b><small style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(plain(x.matn))}</small>${x.holat === "Xato" ? `<small style="color:var(--bad)">${esc(x.natija)}</small>` : ""}</span><span class="chip ${chip(x.holat)}">${esc(x.holat)}</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn g sm" data-pv="${esc(x.id)}" title="Menga ko'rsatish">👁</button>${x.holat === "Yuborildi" ? "" : `<button class="btn g sm" data-ed="${esc(x.id)}">✎</button>`}${x.holat === "Qoralama" ? `<button class="btn ok sm" data-ok="${esc(x.id)}">✓</button>` : ""}</span></div>`).join("")}</div></div>`; }).join("")
         : `<div class="card empty"><span class="ei">${IC.cal}</span><h3>Reja bo'sh</h3><p>«Tayyor rejani qo'shish» — 9–28-dekabr uchun 16 ta post va so'rovnoma qoralama bo'lib qo'shiladi.</p></div>`}`;
     const ed = x => {
       const poll = x.tur === "poll", loc = x.vaqt ? new Date(new Date(x.vaqt) - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : "";
-      modal(`<div class="row"><b>${x.id ? "Tahrirlash" : poll ? "Yangi so'rovnoma" : "Yangi post"}</b><button class="btn g sm sp" data-x>Yopish</button></div>
-        <div class="form2"><label>Sana va vaqt<input type="datetime-local" id="kv" value="${esc(loc)}"></label><label>Kanal(lar)<input id="kk" value="${esc(x.kanal || K.kanallar[0] || "")}" placeholder="@kanal1,@kanal2"></label>
-        <label class="w">${poll ? "Savol (300 belgigacha)" : "Matn"}<textarea id="km" style="min-height:${poll ? 80 : 220}px">${esc(x.matn || "")}</textarea></label>
-        ${poll ? `<label class="w">Variantlar (har biri yangi qatorda, 2–10 ta)<textarea id="ko">${esc(x.variantlar || "")}</textarea></label>` : `<label class="w">Rasm havolasi (ixtiyoriy)<input id="kr" value="${esc(x.rasm || "")}" placeholder="https://..."></label>`}</div>
-        <p class="mut" style="font-size:12.5px">Belgilar: {EFIR} — keyingi efir sanasi, {EFIR_LINK} — efirga ro'yxat, {KLUB} — klub sahifasi, {BOT} — bot. Formatlash: &lt;b&gt;qalin&lt;/b&gt;, &lt;i&gt;kursiv&lt;/i&gt;.</p>
-        <div class="row"><button class="btn p" id="ks1">Saqlash (qoralama)</button><button class="btn ok" id="ks2">Saqlash va tasdiqlash</button>${x.id ? `<button class="btn bad sp" id="kd">O'chirish</button>` : ""}</div>`, m => {
-        const save = async holat => { const r = await call("kanalSave", { row: { id: x.id, tur: poll ? "poll" : "post", vaqt: $("#kv", m).value ? new Date($("#kv", m).value).toISOString() : "", kanal: $("#kk", m).value, matn: $("#km", m).value, variantlar: poll ? $("#ko", m).value : "", rasm: poll ? "" : $("#kr", m).value, holat } }); if (!r.ok) return toast(r.err || "Xatolik"); toast("Saqlandi ✓"); m.remove(); kanal(V); };
-        $("#ks1", m).onclick = () => save("Qoralama"); $("#ks2", m).onclick = () => save("Tasdiqlangan");
-        const kd = $("#kd", m); if (kd) kd.onclick = async () => { if (!kd.dataset.s) { kd.dataset.s = 1; kd.textContent = "Aniqmi?"; return; } await call("kanalDel", { id: x.id }); m.remove(); toast("O'chirildi"); kanal(V); };
-      });
+      let rasm = x.rasm || "", local = "";
+      const m = modal(`<div class="row"><b>${x.id ? "Tahrirlash" : poll ? "Yangi so'rovnoma" : "Yangi post"}</b><button class="btn g sm sp" data-x>Yopish</button></div>
+        <div class="kgrid"><div style="display:grid;gap:12px">
+          <div class="form2"><label>Sana va vaqt<input type="datetime-local" id="kv" value="${esc(loc)}"></label><label>Kanal(lar)<input id="kk" value="${esc(x.kanal || K.kanallar[0] || "")}" placeholder="@kanal1,@kanal2"></label></div>
+          ${poll ? "" : `<div style="display:grid;gap:8px"><span style="font-size:13px;font-weight:600;color:var(--mut)">Rasm (ixtiyoriy)</span><div class="kimg" id="ki"></div><div class="row"><label class="btn g sm" style="cursor:pointer">⬆ Kompyuterdan yuklash<input type="file" accept="image/*" id="kf" hidden></label><button class="btn bad sm" id="kx" hidden>Rasmni olib tashlash</button></div></div>`}
+          <label>${poll ? "Savol (300 belgigacha)" : "Matn"}<textarea id="km" style="min-height:${poll ? 80 : 200}px">${esc(x.matn || "")}</textarea></label>
+          ${poll ? `<label>Variantlar (har biri yangi qatorda, 2–10 ta)<textarea id="ko">${esc(x.variantlar || "")}</textarea></label>` : ""}
+          <p class="mut" style="font-size:12.5px">Belgilar: {EFIR} — efir sanasi, {EFIR_LINK} — efirga ro'yxat, {KLUB} — klub sahifasi, {BOT} — bot. Formatlash: &lt;b&gt;qalin&lt;/b&gt;, &lt;i&gt;kursiv&lt;/i&gt;.</p>
+          <div class="row"><button class="btn p" id="ks1">Saqlash (qoralama)</button><button class="btn ok" id="ks2">Saqlash va tasdiqlash</button>${x.id ? `<button class="btn bad sp" id="kd">O'chirish</button>` : ""}</div></div>
+          <div style="display:grid;gap:8px"><span style="font-size:13px;font-weight:600;color:var(--mut)">Telegram'da shunday ko'rinadi</span><div id="kp"></div>${x.id ? `<button class="btn g sm" id="kb">Botda ham ko'rish</button>` : ""}</div></div>`);
+      m.querySelector(".box").classList.add("wide");
+      const cur = () => ({ tur: x.tur, kanal: $("#kk", m).value, vaqt: $("#kv", m).value ? new Date($("#kv", m).value).toISOString() : "", matn: $("#km", m).value, variantlar: poll ? $("#ko", m).value : "", rasm });
+      const draw = () => { $("#kp", m).innerHTML = tgView(cur(), local); if (!poll) { const u = local || imgUrl(rasm); $("#ki", m).innerHTML = u ? `<img src="${esc(u)}" alt="">` : `<span class="mut" style="font-size:13px">Rasm yo'q</span>`; $("#kx", m).hidden = !u; } };
+      m.querySelectorAll("textarea,input").forEach(i => i.addEventListener("input", draw)); draw();
+      if (!poll) {
+        $("#kf", m).onchange = async e => { const f = e.target.files[0]; if (!f) return; let du; try { du = await shrink(f); } catch (er) { return toast("Rasmni o'qib bo'lmadi"); } local = du; draw(); toast("Yuklanmoqda…"); const r = await call("kanalUpload", { data: du }).catch(() => ({})); if (!r.ok) { local = ""; draw(); return toast(r.err || "Yuklab bo'lmadi"); } rasm = r.rasm; toast("Rasm yuklandi ✓"); };
+        $("#kx", m).onclick = () => { rasm = ""; local = ""; draw(); };
+      }
+      const save = async holat => { const r = await call("kanalSave", { row: Object.assign({ id: x.id, holat }, cur(), { tur: poll ? "poll" : "post" }) }); if (!r.ok) return toast(r.err || "Xatolik"); toast("Saqlandi ✓"); m.remove(); kanal(V); };
+      $("#ks1", m).onclick = () => save("Qoralama"); $("#ks2", m).onclick = () => save("Tasdiqlangan");
+      const kb = $("#kb", m); if (kb) kb.onclick = async () => { kb.disabled = true; const r = await call("kanalPreview", { id: x.id }); kb.disabled = false; toast(r.ok ? "Botda sizga yuborildi" : "Yuborilmadi: " + (r.err || "post botga /start bosing")); };
+      const kd = $("#kd", m); if (kd) kd.onclick = async () => { if (!kd.dataset.s) { kd.dataset.s = 1; kd.textContent = "Aniqmi?"; return; } await call("kanalDel", { id: x.id }); m.remove(); toast("O'chirildi"); kanal(V); };
     };
     $("#np").onclick = () => ed({ tur: "post" }); $("#nq").onclick = () => ed({ tur: "poll" });
     const sd = $("#sd"); if (sd) sd.onclick = async () => { sd.disabled = true; const r = await call("kanalSeed"); toast(r.ok ? r.n + " ta qoralama qo'shildi" : r.err || "Xatolik"); kanal(V); };
     const ap = $("#ap"); if (ap) ap.onclick = async () => { if (!ap.dataset.s) { ap.dataset.s = 1; ap.textContent = "Tasdiqlang: " + dr.length + " ta post belgilangan vaqtda chiqadi"; return; } ap.disabled = true; await call("kanalApprove", { ids: dr.map(x => x.id) }); toast("Tasdiqlandi ✓"); kanal(V); };
     V.querySelectorAll("[data-ok]").forEach(b => b.onclick = async () => { b.disabled = true; await call("kanalApprove", { ids: [b.dataset.ok] }); toast("Tasdiqlandi ✓"); kanal(V); });
     V.querySelectorAll("[data-ed]").forEach(b => b.onclick = () => ed(P.find(x => x.id === b.dataset.ed)));
-    V.querySelectorAll("[data-pv]").forEach(b => b.onclick = async () => { b.disabled = true; const r = await call("kanalPreview", { id: b.dataset.pv }); b.disabled = false; toast(r.ok ? "Botda sizga yuborildi — ko'ring" : "Yuborilmadi: " + (r.err || "post botga /start bosing")); });
+    V.querySelectorAll("[data-pv]").forEach(b => b.onclick = () => { const x = P.find(y => y.id === b.dataset.pv); modal(`<div class="row"><b>Ko'rinishi</b><button class="btn g sm sp" data-x>Yopish</button></div>${tgView(x)}<div class="row">${x.holat !== "Yuborildi" ? `<button class="btn g sm" id="pe">✎ Tahrirlash</button>` : ""}<button class="btn g sm" id="pb">Botda ham ko'rish</button>${x.holat === "Qoralama" ? `<button class="btn ok sm sp" id="pa">✓ Tasdiqlash</button>` : ""}</div>`, mm => {
+      const pe = $("#pe", mm); if (pe) pe.onclick = () => { mm.remove(); ed(x); };
+      $("#pb", mm).onclick = async e => { const b2 = e.currentTarget; b2.disabled = true; const r = await call("kanalPreview", { id: x.id }); b2.disabled = false; toast(r.ok ? "Botda sizga yuborildi" : "Yuborilmadi: " + (r.err || "post botga /start bosing")); };
+      const pa = $("#pa", mm); if (pa) pa.onclick = async () => { await call("kanalApprove", { ids: [x.id] }); mm.remove(); toast("Tasdiqlandi ✓"); kanal(V); };
+    }); });
     $("#kc").onclick = async () => { const b = $("#kc"); b.disabled = true; const r = await call("kanalCheck").catch(() => ({})); b.disabled = false; if (!r.ok) return toast("Tekshirib bo'lmadi");
       $("#kl").innerHTML = (r.bot ? `<span class="chip g">@${esc(r.bot)}</span>` : `<span class="chip r">Bot topilmadi</span>`) + r.kanallar.map(k => `<span class="chip ${k.admin ? "g" : "r"}">${esc(k.k)}${k.nom ? " · " + esc(k.nom) : ""} — ${k.admin ? "admin ✓" : k.xato ? esc(k.xato) : "bot admin emas"}</span>`).join(""); };
   }
