@@ -56,6 +56,8 @@ const S = {
   Efirlar: ["id", "nom", "sana", "havola", "youtube", "tavsif"],
   Promokodlar: ["id", "kod", "foiz", "limit", "ishlatildi", "tugash", "faol", "izoh"],
   Sertifikatlar: ["id", "sana", "tg_id", "ism", "kurs_id", "kurs"],
+  KanalPost: ["id", "vaqt", "kanal", "tur", "matn", "rasm", "variantlar", "holat", "natija"],
+  EfirRoyxat: ["efir_id", "tg_id", "ism", "sana"],
   Sessiyalar: ["token", "tg_id", "sana", "qurilma"]
 };
 const HDR = {};
@@ -224,7 +226,7 @@ function api(d) {
 
   if (a === "adm") {
     const R = n => rows(n).map(clip);
-    return { ok: true, arizalar: R("Arizalar"), users: R("Foydalanuvchilar"), obunalar: R("Obunalar"), tolovlar: R("Tolovlar"), kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), progress: R("Progress"), promokodlar: R("Promokodlar"), sertifikatlar: R("Sertifikatlar"), tariflar: TARIFLAR, tezcheck: tcOn(), bot: botName(),
+    return { ok: true, arizalar: R("Arizalar"), users: R("Foydalanuvchilar"), obunalar: R("Obunalar"), tolovlar: R("Tolovlar"), kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), efirRoyxat: R("EfirRoyxat"), progress: R("Progress"), promokodlar: R("Promokodlar"), sertifikatlar: R("Sertifikatlar"), tariflar: TARIFLAR, tezcheck: tcOn(), bot: botName(),
       avto: { promo: sotuvKod(), n1: Number(prop("SOTUV_N1") || 0), n2: Number(prop("SOTUV_N2") || 0), yoqilgan: ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === "sotuv") } };
   }
   if (a === "sertCfg") return { ok: true, s: sigs().map(g => { let img = ""; if (g.file) { try { const b = DriveApp.getFileById(g.file).getBlob(); img = "data:" + b.getContentType() + ";base64," + Utilities.base64Encode(b.getBytes()); } catch (e) {} } return { n: g.n, ism: g.ism, rol: g.rol, img: img }; }) };
@@ -240,6 +242,18 @@ function api(d) {
     }
     return { ok: true };
   }
+  if (a === "kanal") return { ok: true, kanallar: kanallar(), postlar: rows("KanalPost").map(clip).map(x => Object.assign(x, { vaqt: x.vaqt ? new Date(x.vaqt).toISOString() : "" })), bot: !!prop("POST_BOT_TOKEN"), trigger: ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === "kanalPost") };
+  if (a === "kanalCheck") { const me2 = ptg("getMe", {}); return { ok: true, bot: me2 && me2.ok ? me2.result.username : "", kanallar: kanallar().map(k => { const c = ptg("getChat", { chat_id: k }); const m = me2 && me2.ok ? ptg("getChatMember", { chat_id: k, user_id: me2.result.id }) : null; return { k: k, nom: c && c.ok ? c.result.title : "", admin: !!(m && m.ok && ["administrator", "creator"].indexOf(m.result.status) >= 0 && m.result.can_post_messages !== false), xato: c && !c.ok ? c.description : "" }; }) }; }
+  if (a === "kanalSave") {
+    const r = d.row || {}, o = { vaqt: r.vaqt ? new Date(r.vaqt) : "", kanal: clean(r.kanal, 200), tur: r.tur === "poll" ? "poll" : "post", matn: String(r.matn || "").slice(0, r.tur === "poll" ? 300 : 4000), rasm: clean(r.rasm, 500), variantlar: String(r.variantlar || "").split("\n").map(x => x.trim().slice(0, 100)).filter(String).slice(0, 10).join("\n"), holat: ["Qoralama", "Tasdiqlangan"].indexOf(r.holat) >= 0 ? r.holat : "Qoralama", natija: "" };
+    if (o.tur === "poll" && o.variantlar.split("\n").length < 2) return { ok: false, err: "So'rovnomaga kamida 2 ta variant kerak" };
+    if (r.id && rows("KanalPost").some(x => x.id === r.id)) upd("KanalPost", "id", r.id, o); else { o.id = uid("k"); add("KanalPost", o); }
+    return { ok: true };
+  }
+  if (a === "kanalDel") return { ok: del("KanalPost", "id", d.id) };
+  if (a === "kanalApprove") { const ids = [].concat(d.ids || []); rows("KanalPost").filter(x => ids.indexOf(x.id) >= 0 && x.holat === "Qoralama").forEach(x => upd("KanalPost", "id", x.id, { holat: "Tasdiqlangan" })); return { ok: true }; }
+  if (a === "kanalPreview") { const x = rows("KanalPost").find(y => y.id === d.id); if (!x) return { ok: false }; const r = kanalSend(x, u.id, true); return { ok: !!(r && r.ok), err: r && r.description }; }
+  if (a === "kanalSeed") return kanalSeed();
   if (a === "sertTest") { sertSinov(u.id); return { ok: true }; }
   if (a === "nudge") return { ok: true, n: d.kind === "inactive" ? nudgeInactive(true) : d.kind === "sotuv" ? sotuv() : nudgeExpiring(7) };
   if (a === "arizaSet") { upd("Arizalar", "id", d.id, { holat: clean(d.holat, 30), izoh: clean(d.izoh, 300) }); return { ok: true }; }
@@ -407,11 +421,12 @@ function promoApply(f, kod) {
 /* ---------------- AVTO-ESLATMALAR ----------------
  * avtoUlash → Run (bir marta): har kuni 9:00 da remind, har 15 daqiqada efirRemind (+ TezCheck bo'lsa tcSweep). */
 function avtoUlash() {
-  const want = { remind: 1, efirRemind: 1, sotuv: 1, tcSweep: tcOn() ? 1 : 0 };
+  const want = { remind: 1, efirRemind: 1, sotuv: 1, kanalPost: 1, tcSweep: tcOn() ? 1 : 0 };
   ScriptApp.getProjectTriggers().filter(t => want[t.getHandlerFunction()] !== undefined).forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger("remind").timeBased().everyDays(1).atHour(9).inTimezone(TZ).create();
   ScriptApp.newTrigger("efirRemind").timeBased().everyMinutes(15).create();
   ScriptApp.newTrigger("sotuv").timeBased().everyHours(1).create();
+  ScriptApp.newTrigger("kanalPost").timeBased().everyMinutes(5).create();
   sotuvKod();
   if (want.tcSweep) ScriptApp.newTrigger("tcSweep").timeBased().everyMinutes(10).create();
   console.log("✅ Avto-eslatmalar yoqildi");
@@ -449,6 +464,7 @@ function efirRemind() {
     const t = new Date(e.sana).getTime(); if (!t || t - now > 75 * 6e4 || t - now < 0) return;
     const k = "efr_" + e.id; if (P.getProperty(k)) return; P.setProperty(k, "1");
     const ids = {}; ob.forEach(o => { if (o.tur === "klub" && new Date(o.tugash) >= NOW()) ids[o.tg_id] = 1; }); ADMINS().forEach(a => ids[a] = 1);
+    rows("EfirRoyxat").filter(r => r.efir_id === e.id).forEach(r => ids[r.tg_id] = 1);
     Object.keys(ids).forEach(id => { send(id, "🔴 <b>1 soatdan keyin jonli efir!</b>\n" + esc(e.nom) + "\n🕒 " + fmtD(e.sana), e.havola ? { reply_markup: { inline_keyboard: [[{ text: "▶️ Efirga qo'shilish", url: String(e.havola) }]] } } : kabBtn()); Utilities.sleep(40); });
   });
 }
@@ -568,6 +584,64 @@ function sotuv() {
   return n;
 }
 
+/* ---------------- KANAL REJASI ----------------
+ * Postlarni @xusniddintech_post_bot chiqaradi: Script Properties → POST_BOT_TOKEN (yo'q bo'lsa asosiy bot).
+ * KANALLAR = @kanal1,@kanal2 (bot ikkalasida admin). Faqat «Tasdiqlangan» postlar chiqadi (har 5 daqiqada tekshiriladi). */
+const kanallar = () => prop("KANALLAR").split(",").map(x => x.trim()).filter(String);
+function ptg(method, payload) {
+  const t = prop("POST_BOT_TOKEN") || prop("BOT_TOKEN"); if (!t) return null;
+  const r = UrlFetchApp.fetch("https://api.telegram.org/bot" + t + "/" + method, { method: "post", contentType: "application/json", muteHttpExceptions: true, payload: JSON.stringify(payload) });
+  try { return JSON.parse(r.getContentText()); } catch (e) { return null; }
+}
+function kanalMatn(t) {
+  const site = (prop("SAYT") || "https://xusniddintech.uz").replace(/\/$/, ""), ef = rows("Efirlar").filter(e => e.sana && new Date(e.sana) > NOW()).sort((a, b) => new Date(a.sana) - new Date(b.sana))[0];
+  const OY = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
+  const efT = ef ? new Date(ef.sana).getDate() + "-" + OY[new Date(ef.sana).getMonth()] + ", soat " + Utilities.formatDate(new Date(ef.sana), TZ, "HH:mm") : "15-dekabr";
+  return String(t).replace(/\{SAYT\}/g, site).replace(/\{KLUB\}/g, site + "/klub/").replace(/\{BOT\}/g, "https://t.me/" + botName()).replace(/\{EFIR_LINK\}/g, "https://t.me/" + botName() + "?start=efir").replace(/\{EFIR\}/g, efT);
+}
+function kanalSend(x, chat, preview) {
+  const txt = kanalMatn(x.matn);
+  if (x.tur === "poll") return ptg("sendPoll", { chat_id: chat, question: txt.slice(0, 300), options: String(x.variantlar).split("\n").filter(String).map(o => ({ text: o })), is_anonymous: true });
+  if (x.rasm) return ptg("sendPhoto", { chat_id: chat, photo: kanalMatn(x.rasm), caption: txt.slice(0, 1024), parse_mode: "HTML" });
+  return ptg("sendMessage", { chat_id: chat, text: txt, parse_mode: "HTML", disable_web_page_preview: false });
+}
+/* Trigger (har 5 daqiqa): vaqti kelgan tasdiqlangan postlarni chiqaradi */
+function kanalPost() {
+  const now = NOW();
+  rows("KanalPost").filter(x => x.holat === "Tasdiqlangan" && x.vaqt && new Date(x.vaqt) <= now).forEach(x => {
+    upd("KanalPost", "id", x.id, { holat: "Yuborilmoqda" });
+    const res = String(x.kanal || kanallar()[0] || "").split(",").map(k => k.trim()).filter(String).map(k => { const r = kanalSend(x, k); return k + ": " + (r && r.ok ? "✓" : "✗ " + (r ? r.description : "javob yo'q")); });
+    upd("KanalPost", "id", x.id, { holat: res.length && res.every(r => /✓$/.test(r)) ? "Yuborildi" : "Xato", natija: res.join(" | ") || "Kanal ko'rsatilmagan" });
+  });
+}
+/* Tayyor reja: 9–28-dekabr (qoralama — tasdiqlamaguncha chiqmaydi) */
+function kanalSeed() {
+  const k = kanallar()[0]; if (!k) return { ok: false, err: "Avval Script Properties'ga KANALLAR ni qo'shing (masalan @xusniddintech)" };
+  if (rows("KanalPost").some(x => String(x.natija) === "seed")) return { ok: false, err: "Tayyor reja allaqachon qo'shilgan" };
+  const T = (d, h) => new Date("2026-12-" + (d < 10 ? "0" + d : d) + "T" + h + ":00+05:00");
+  const P = [
+    [9, "19:00", "post", "👋 <b>Assalomu alaykum! Keling, tanishamiz.</b>\n\nMen — Xusniddin Sharofiddinov, Marg'ilondanman.\n\n💻 2018-yildan beri IT sohasida\n🎓 1000 dan ortiq o'quvchiga dars berganman\n🛡 Kiberxavfsizlik yo'nalishida o'qiyman\n🚀 AI yordamida o'zim yasagan loyihalar: Vector ta'lim, Kitobim, Nevra, Oldi-Berdi\n\nBu kanalda <b>AI'ni o'zbek tilida, oddiy so'zlar bilan</b> o'rgataman: sayt, bot, avtomatlashtirish va kontent — kod yozmasdan.\n\nKeyingi postlarda sizdan bir nechta savol so'rayman — javobingizga qarab darslarni tuzaman 👇"],
+    [10, "19:00", "poll", "AI bilan qanchalik tanishsiz? 🤖", "Umuman ishlatmaganman\nChatGPT'ga savol berib ko'rganman\nIshimda har kuni ishlataman\nAI bilan sayt yoki bot yasaganman"],
+    [11, "19:00", "post", "🤔 <b>Nega ko'pchilik AI'ni o'rganib, ishlata olmaydi?</b>\n\n1️⃣ Video ko'radi, lekin o'zi qilib ko'rmaydi\n2️⃣ AI'ga noaniq vazifa beradi — natija ham noaniq\n3️⃣ Bir vaqtda 10 ta vositani o'rganadi, bittasini ham oxiriga yetkazmaydi\n\n✅ To'g'ri yo'l: <b>bitta kichik loyiha</b> tanlash va uni AI bilan boshidan oxirigacha qilish. Masalan — o'zingiz uchun sayt yoki Telegram bot.\n\nSizga nima xalaqit beryapti? Pastdagi so'rovnomada belgilang 👇"],
+    [11, "19:05", "poll", "AI o'rganishda sizga eng ko'p nima xalaqit beryapti?", "Qayerdan boshlashni bilmayman\nIngliz tili qiyin\nVaqtim yo'q\nO'rganaman, lekin amalda qo'llay olmayman"],
+    [12, "19:00", "post", "🔴 <b>{EFIR} — BEPUL jonli efir!</b>\n\nEfirda men bilan birga <b>noldan, kod yozmasdan</b> real loyiha yasaymiz. Siz ekranda ko'rasiz, savol berasiz, men javob beraman.\n\nMavzuni o'zingiz tanlaysiz — pastdagi so'rovnomada ovoz bering 👇\n\n📝 Joyni band qilish (bot eslatib turadi): {EFIR_LINK}"],
+    [12, "19:05", "poll", "Bepul efirda nimani birga qilamiz? 🔴", "30 daqiqada sayt yasash\nTelegram bot yasash\nAI bilan ishni avtomatlashtirish\nInstagram uchun kontent yasash"],
+    [13, "19:00", "post", "📊 <b>So'rovnomalarda qatnashganingiz uchun rahmat!</b>\n\nJavoblaringizga qarab efirni tuzdim: eng ko'p ovoz olgan mavzuni jonli qilamiz, boshlovchilar uchun esa «qayerdan boshlash kerak» degan savoldan boshlayman — birinchi qadamdan tayyor natijagacha, oddiy tilda.\n\n🗓 {EFIR}\n📝 Ro'yxatdan o'ting: {EFIR_LINK}"],
+    [14, "19:00", "post", "⏰ <b>Ertaga — bepul efir!</b>\n\nNima olasiz:\n✅ AI bilan ishlashning to'g'ri tartibi\n✅ Jonli ko'rsatiladigan real loyiha\n✅ Savollaringizga javob\n✅ Efir ishtirokchilari uchun maxsus sovg'a 🎁\n\n🗓 {EFIR}\n📝 Hali ro'yxatdan o'tmagan bo'lsangiz: {EFIR_LINK}"],
+    [15, "10:00", "post", "🔴 <b>BUGUN — jonli efir!</b>\n\n🗓 {EFIR}\nHavola efirdan 1 soat oldin botda keladi.\n\n📝 Ro'yxatdan o'tish: {EFIR_LINK}\n\nKechqurun ko'rishguncha! 👋"],
+    [16, "12:00", "post", "🙏 <b>Kechagi efirga kelgan hammaga rahmat!</b>\n\nVa'da qilingan sovg'a: <b>EFIR15</b> promokodi — AI Klubga <b>15% chegirma</b> 🎁\n\nBotda: «💳 To'lov qilish» → «🎟 Promokodim bor» → <code>EFIR15</code>\n👉 {BOT}?start=promo_EFIR15"],
+    [17, "19:00", "poll", "Agar AI'ni o'zbek tilida, jonli efir va mentor bilan o'rgatadigan klub bo'lsa, qatnashasizmi?", "Ha, albatta 🔥\nNarxiga qarab\nHozircha kuzataman"],
+    [19, "19:00", "post", "🤖 <b>AI Klub — 28-dekabrdan start!</b>\n\nBitta obunada:\n📚 Barcha onlayn kurslar: Vibe coding, Prompt injiniring, Kompyuter savodxonligi\n🔴 Oyiga 4 ta jonli efir\n🧑‍🏫 Mentor yordami va vazifalarni tekshirish\n🎓 Kurs tugaganda sertifikat\n\n💰 Oyiga <b>99 000 so'm</b> (uzoqroq muddatga — arzonroq)\n\n👉 Batafsil: {KLUB}"],
+    [21, "19:00", "post", "🚀 <b>AI bilan nimalar qilsa bo'ladi? O'zimning loyihalarim:</b>\n\n📘 <b>Kitobim</b> — kitobxonlar kundaligi\n🎙 <b>Nevra</b> — o'zbekcha matnni ovozga aylantirish\n💸 <b>Oldi-Berdi</b> — qarz daftari ilovasi\n🎓 <b>Vector ta'lim</b> — onlayn ta'lim platformasi\n\nHammasi AI yordamida qurilgan. AI Klubda aynan shu yo'lni bosqichma-bosqich o'rgataman.\n\n👉 {KLUB}"],
+    [24, "19:00", "post", "🧑‍🏫 <b>AI Klubda kimlar bilan o'qiysiz?</b>\n\n<b>Xusniddin Sharofiddinov</b> — asoschi, bosh mentor. 2018-yildan IT'da, 1000+ o'quvchi.\n<b>Salomatxon Toshmurotova</b> — mentor. Mening sobiq o'quvchim, bugun Kitobim va Vector ta'lim loyihalarida ishlaydi.\n\nSavollaringizga tez javob beramiz, vazifalaringizni tekshiramiz.\n\n👉 {KLUB}"],
+    [26, "19:00", "post", "⏳ <b>AI Klub startiga 2 kun qoldi!</b>\n\n28-dekabr — birinchi dars va tanishuv.\n\nEfirda bo'lganlar uchun <b>EFIR15</b> promokodi hali ishlaydi 🎁\n\n👉 Qo'shilish: {BOT}?start=tolov"],
+    [28, "10:00", "post", "🎉 <b>AI Klub ochildi!</b>\n\nBugundan boshlaymiz. Kabinetga kiring, birinchi darsni ko'ring va vazifani bajaring — natijangizni kutaman 💪\n\n🎓 Kabinet: {SAYT}/kabinet/\n💳 Qo'shilish: {BOT}?start=tolov"]
+  ];
+  if (!rows("Promokodlar").some(x => x.kod === "EFIR15")) add("Promokodlar", { id: uid("pr"), kod: "EFIR15", foiz: 15, limit: "", ishlatildi: 0, tugash: "2026-12-31", faol: true, izoh: "15-dekabr efiri ishtirokchilari uchun" });
+  P.forEach(x => add("KanalPost", { id: uid("k"), vaqt: T(x[0], x[1]), kanal: k, tur: x[2], matn: x[3], rasm: "", variantlar: x[4] || "", holat: "Qoralama", natija: "seed" }));
+  return { ok: true, n: P.length };
+}
+
 /* ---------------- BOT ---------------- */
 function upsertUser(f, phone, ref) {
   const id = String(f.id), ism = [f.first_name, f.last_name].filter(Boolean).join(" ");
@@ -658,6 +732,13 @@ function bot(up) {
   }
   if (txt === "💬 Savol berish") return send(f.id, "Savolingizni shu yerga yozing — adminga yetkazaman. Yoki to'g'ridan-to'g'ri: @mot_075");
 
+  if (txt === "/start efir" || txt === "/efir") {
+    upsertUser(f);
+    const ef = rows("Efirlar").filter(e => e.sana && new Date(e.sana) > NOW()).sort((a, b) => new Date(a.sana) - new Date(b.sana))[0];
+    if (!ef) return send(f.id, "📅 Keyingi efir sanasi tez orada e'lon qilinadi — shu botda xabar beraman.", { reply_markup: MENU });
+    if (!rows("EfirRoyxat").some(r => r.efir_id === ef.id && String(r.tg_id) === String(f.id))) add("EfirRoyxat", { efir_id: ef.id, tg_id: f.id, ism: [f.first_name, f.last_name].filter(Boolean).join(" "), sana: NOW() });
+    return send(f.id, "✅ <b>Siz efirga ro'yxatdan o'tdingiz!</b>\n\n🔴 " + esc(ef.nom) + "\n🗓 " + fmtD(ef.sana) + "\n\nEfirdan 1 soat oldin havolani shu yerga yuboraman.", { reply_markup: MENU });
+  }
   if (txt.indexOf("/start ref_") === 0) {
     const rid = txt.slice(11).replace(/\D/g, ""), isNew = !rows("Foydalanuvchilar").some(x => String(x.id) === String(f.id));
     const r = rows("Foydalanuvchilar").find(x => String(x.id) === rid);

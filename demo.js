@@ -37,6 +37,10 @@
     if (a === "adm") return wait({ ok: true, arizalar: S.arizalar, users: S.users, obunalar: S.obunalar, tolovlar: S.tolovlar, kurslar: S.kurslar, darslar: S.darslar, topshiriqlar: S.tops, efirlar: S.efirlar, progress: S.prog, promokodlar: S.promo, tezcheck: true, tariflar: T, bot: "xusniddintech_kabinet_bot", sertifikatlar: [{ id: "XT-2612-A1B2", sana: d(-1), tg_id: "1", ism: "Aziz Karimov", kurs_id: "on-ks", kurs: "Kompyuter savodxonligi" }], avto: { promo: "START10", n1: 4, n2: 2, yoqilgan: true } });
     if (a === "payDecide") { const x = S.tolovlar.find(t => t.id === p.id); if (x) x.holat = p.ok ? "Tasdiqlandi" : "Rad etildi"; return wait({ ok: true }); }
     if (a === "chek") return wait({ ok: false });
+    if (a === "kanal") return wait({ ok: true, kanallar: ["@xusniddintech", "@yuksaktalim"], bot: true, trigger: true, postlar: [
+      { id: "k1", vaqt: d(0.4), kanal: "@xusniddintech", tur: "post", matn: "👋 <b>Assalomu alaykum! Keling, tanishamiz.</b> Men — Xusniddin Sharofiddinov, Marg'ilondanman. 2018-yildan beri IT sohasida...", variantlar: "", holat: "Tasdiqlangan", natija: "" },
+      { id: "k2", vaqt: d(1.4), kanal: "@xusniddintech", tur: "poll", matn: "AI bilan qanchalik tanishsiz? 🤖", variantlar: "Umuman ishlatmaganman\nChatGPT'ga savol berib ko'rganman", holat: "Qoralama", natija: "" },
+      { id: "k3", vaqt: d(3.4), kanal: "@xusniddintech,@yuksaktalim", tur: "post", matn: "🔴 <b>{EFIR} — BEPUL jonli efir!</b> Efirda men bilan birga noldan, kod yozmasdan real loyiha yasaymiz...", variantlar: "", holat: "Qoralama", natija: "" }] });
     if (a === "sertCfg") return wait({ ok: true, s: [{ n: 1, ism: "Xusniddin Sharofiddinov", rol: "Asoschi, bosh mentor", img: "" }, { n: 2, ism: "Salomatxon Toshmurotova", rol: "Mentor", img: "" }] });
     if (a === "grade") { const x = S.tops.find(t => t.id === p.id); Object.assign(x, { holat: "Baholandi", baho: p.baho, izoh: p.izoh }); return wait({ ok: true }); }
     if (a === "broadcast" || a === "nudge") return wait({ ok: true, n: 1 });
