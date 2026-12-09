@@ -100,7 +100,8 @@ function botName() {
 }
 
 /* ---------------- KIRISH NUQTALARI ---------------- */
-function doGet() { return out({ ok: true, bot: botName() }); }
+const VER = "12.09-7"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
+function doGet() { return out({ ok: true, bot: botName(), ver: VER }); }
 function doPost(e) {
   let d = {};
   try { d = JSON.parse(e.postData.contents || "{}"); } catch (x) { return out({ ok: false }); }
@@ -226,7 +227,7 @@ function api(d) {
 
   if (a === "adm") {
     const R = n => rows(n).map(clip);
-    return { ok: true, arizalar: R("Arizalar"), users: R("Foydalanuvchilar"), obunalar: R("Obunalar"), tolovlar: R("Tolovlar"), kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), efirRoyxat: R("EfirRoyxat"), progress: R("Progress"), promokodlar: R("Promokodlar"), sertifikatlar: R("Sertifikatlar"), tariflar: TARIFLAR, tezcheck: tcOn(), bot: botName(),
+    return { ok: true, arizalar: R("Arizalar"), users: R("Foydalanuvchilar"), obunalar: R("Obunalar"), tolovlar: R("Tolovlar"), kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), efirRoyxat: R("EfirRoyxat"), progress: R("Progress"), promokodlar: R("Promokodlar"), sertifikatlar: R("Sertifikatlar"), tariflar: TARIFLAR, tezcheck: tcOn(), bot: botName(), ver: VER,
       avto: { promo: sotuvKod(), n1: Number(prop("SOTUV_N1") || 0), n2: Number(prop("SOTUV_N2") || 0), yoqilgan: ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === "sotuv") } };
   }
   if (a === "sertCfg") return { ok: true, s: sigs().map(g => { let img = ""; if (g.file) { try { const b = DriveApp.getFileById(g.file).getBlob(); img = "data:" + b.getContentType() + ";base64," + Utilities.base64Encode(b.getBytes()); } catch (e) {} } return { n: g.n, ism: g.ism, rol: g.rol, img: img }; }) };

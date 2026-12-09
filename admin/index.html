@@ -71,6 +71,7 @@
     if (!ME.user.admin) { root.innerHTML = `<div class="login"><div class="card box"><h1>Ruxsat yo'q</h1><p class="mut">Bu sahifa faqat adminlar uchun.</p><a class="btn p" href="../kabinet/">Kabinetga o'tish</a></div></div>`; return; }
     await load(); shell(); route();
   }
+  const NEED = "12.09-7";
   async function load() { A = await call("adm"); }
   const reload = async () => { await load(); shell(); route(); };
 
@@ -86,6 +87,7 @@
       right: `<button class="tb" id="rf">↻ Yangilash</button>`,
       menu: [["../kabinet/" + location.search, "O'quvchi kabineti", IC.user], ["#chiqish", "Hisobdan chiqish", IC.out]]
     });
+    if (A.ver !== NEED) $("#v").insertAdjacentHTML("beforebegin", `<div class="card" style="max-width:1360px;margin:0 auto 14px;padding:14px 18px;background:#fde7e4;color:#8a1c12;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>⚠️ Apps Script'da eski kod ishlayapti${A.ver ? " (" + esc(A.ver) + ")" : ""}.</b><span>Yangi Code.gs qo'ying → <b>Deploy → Manage deployments → ✏️ → Version: New version → Deploy</b>. Aks holda yangi tugmalar ishlamaydi.</span></div>`);
     $("#rf").onclick = async () => { $("#rf").disabled = true; await reload(); toast("Yangilandi"); };
   }
   addEventListener("hashchange", () => A && route());
@@ -350,7 +352,7 @@
       const draw = () => { $("#kp", m).innerHTML = tgView(cur(), local); if (!poll) { const u = local || imgUrl(rasm); $("#ki", m).innerHTML = u ? `<img src="${esc(u)}" alt="">` : `<span class="mut" style="font-size:13px">Rasm yo'q</span>`; $("#kx", m).hidden = !u; } };
       m.querySelectorAll("textarea,input").forEach(i => i.addEventListener("input", draw)); draw();
       if (!poll) {
-        $("#kf", m).onchange = async e => { const f = e.target.files[0]; if (!f) return; let du; try { du = await shrink(f); } catch (er) { return toast("Rasmni o'qib bo'lmadi"); } local = du; draw(); toast("Yuklanmoqda…"); const r = await call("kanalUpload", { data: du }).catch(() => ({})); if (!r.ok) { local = ""; draw(); return toast(r.err || "Yuklab bo'lmadi"); } rasm = r.rasm; toast("Rasm yuklandi ✓"); };
+        $("#kf", m).onchange = async e => { const f = e.target.files[0]; if (!f) return; let du; try { du = await shrink(f); } catch (er) { return toast("Rasmni o'qib bo'lmadi"); } local = du; draw(); toast("Yuklanmoqda…"); let r; try { r = await call("kanalUpload", { data: du }); } catch (er) { r = { err: "Server javob bermadi (Drive ruxsati yoki eski kod)" }; } if (!r.ok) { local = ""; draw(); $("#ki", m).innerHTML = `<span style="color:var(--bad);font-size:13.5px;padding:10px;text-align:center">❌ Rasm saqlanmadi: ${esc(r.err === "Noma'lum amal" ? "Apps Script'da eski kod — Deploy → New version qiling" : r.err || "noma'lum xato")}</span>`; return; } rasm = r.rasm; draw(); toast("Rasm yuklandi ✓ — endi Saqlash ni bosing"); };
         $("#kx", m).onclick = () => { rasm = ""; local = ""; draw(); };
       }
       const save = async holat => { const r = await call("kanalSave", { row: Object.assign({ id: x.id, holat }, cur(), { tur: poll ? "poll" : "post" }) }); if (!r.ok) return toast(r.err || "Xatolik"); toast("Saqlandi ✓"); m.remove(); kanal(V); };
