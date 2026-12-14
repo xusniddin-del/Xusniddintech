@@ -8,7 +8,7 @@
  * 2. sheets.new → yangi jadval → Kengaytmalar → Apps Script → shu kodni to'liq qo'ying → Saqlash.
  * 3. ⚙ Loyiha sozlamalari → Script Properties:
  *      BOT_TOKEN  = yangi botning tokeni
- *      ADMIN_IDS  = adminlar Telegram ID'si, vergul bilan (masalan: 123456789,987654321)
+ *      (ADMIN_IDS endi ishlatilmaydi — admin faqat kod ichidagi OWNER, pastda)
  *      KARTA      = (ixtiyoriy) TezCheck ulanmagan bo'lsa — karta raqami, chek rasmi bilan to'lov
  *      TEZCHECK_KEY  = TezCheck maxfiy API kalit (aps_…)  } ikkalasi bo'lsa — to'lov Click/Payme/Uzum/karta
  *      TEZCHECK_DESK = TezCheck kassa kodi (cdk_…)        } orqali, kirish AVTOMATIK ochiladi
@@ -26,8 +26,11 @@
 
 const P = PropertiesService.getScriptProperties();
 const prop = k => (P.getProperty(k) || "").trim();
-const ADMINS = () => prop("ADMIN_IDS").split(",").map(s => s.trim()).filter(String);
-const isAdmin = id => ADMINS().indexOf(String(id)) >= 0;
+/* Admin panel, to'lovni tasdiqlash va admin xabarlari — FAQAT shu Telegram ID.
+ * Script Properties'dagi ADMIN_IDS e'tiborga olinmaydi: uni kimdir o'zgartirsa ham admin bo'lolmaydi. */
+const OWNER = "8042301004";
+const ADMINS = () => [OWNER];
+const isAdmin = id => String(id) === OWNER;
 const NOW = () => new Date();
 const TZ = "Asia/Tashkent";
 const fmtD = d => Utilities.formatDate(new Date(d), TZ, "dd.MM.yyyy HH:mm");
@@ -102,7 +105,7 @@ function botName() {
 }
 
 /* ---------------- KIRISH NUQTALARI ---------------- */
-const VER = "12.09-11"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
+const VER = "12.14-1"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
 function doGet() { return out({ ok: true, bot: botName(), ver: VER }); }
 function doPost(e) {
   let d = {};
@@ -202,7 +205,7 @@ function api(d) {
   const u = me(d.token);
   if (!u) return { ok: false, auth: false };
 
-  if (a === "logout") { del("Sessiyalar", "token", d.token); CacheService.getScriptCache().remove("s" + d.token); return { ok: true }; }
+  if (a === "logout") { del("Sessiyalar", "token", d.token); CacheService.getScriptCache().removeAll(["s" + d.token, "au" + d.token]); return { ok: true }; }
 
   if (a === "me") {
     const acc = access(u.id), cc = CacheService.getScriptCache();
@@ -248,6 +251,7 @@ function api(d) {
 
   /* ----- ADMIN ----- */
   if (!u.admin) return { ok: false, err: "Ruxsat yo'q" };
+  const gate = admGate(a, d); if (gate) return gate;
 
   if (a === "adm") {
     const R = n => rows(n).map(clip);
@@ -508,6 +512,56 @@ function efirRemind() {
     rows("EfirRoyxat").filter(r => r.efir_id === e.id).forEach(r => ids[r.tg_id] = 1);
     Object.keys(ids).forEach(id => { send(id, "🔴 <b>1 soatdan keyin jonli efir!</b>\n" + esc(e.nom) + "\n🕒 " + fmtD(e.sana), e.havola ? { reply_markup: { inline_keyboard: [[{ text: "▶️ Efirga qo'shilish", url: String(e.havola) }]] } } : kabBtn()); Utilities.sleep(40); });
   });
+}
+
+/* ---------------- ADMIN QULFI ----------------
+ * Panelga kirish uch bosqichli: 1) Telegram orqali (faqat OWNER), 2) admin paroli,
+ * 3) botga keladigan 6 xonali kod. Ochilgan sessiya 6 soat amal qiladi.
+ * Parol 5 marta xato kiritilsa — 15 daqiqa qulf va sizga xabar keladi.
+ * Parolni unutsangiz: Script Properties → ADMIN_PAROL ni o'chiring, keyingi kirishda yangisini o'rnatasiz. */
+const sha = s => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8).map(b => ((b + 256) % 256).toString(16).padStart(2, "0")).join("");
+const parolHash = p => sha(prop("ADMIN_TUZ") + "|" + p);
+function admGate(a, d) {
+  const C = CacheService.getScriptCache(), tk = String(d.token);
+  if (a === "admStatus") return { ok: true, parolBor: !!prop("ADMIN_PAROL"), ochiq: !!C.get("au" + tk) };
+  if (a === "admParolSet") {
+    if (prop("ADMIN_PAROL")) return { ok: false, err: "Parol allaqachon o'rnatilgan" };
+    const p = String(d.parol || ""); if (p.length < 8) return { ok: false, err: "Parol kamida 8 belgi bo'lsin" };
+    P.setProperty("ADMIN_TUZ", Utilities.getUuid()); P.setProperty("ADMIN_PAROL", parolHash(p));
+    return admKodYubor(C, tk);
+  }
+  if (a === "admKirish") {
+    const q = Number(prop("ADM_QULF") || 0);
+    if (q > Date.now()) return { ok: false, err: "Juda ko'p urinish. " + Math.ceil((q - Date.now()) / 6e4) + " daqiqadan keyin qayta urinib ko'ring." };
+    if (!prop("ADMIN_PAROL") || parolHash(String(d.parol || "")) !== prop("ADMIN_PAROL")) {
+      const n = Number(prop("ADM_XATO") || 0) + 1;
+      if (n >= 5) { P.setProperty("ADM_QULF", String(Date.now() + 15 * 6e4)); P.setProperty("ADM_XATO", "0"); } else P.setProperty("ADM_XATO", String(n));
+      if (n >= 3) send(OWNER, "⚠️ <b>Admin parol " + n + "-marta noto'g'ri kiritildi.</b>" + (n >= 5 ? "\nPanel 15 daqiqaga qulflandi." : "") + "\nBu siz bo'lmasangiz — parolni almashtiring.");
+      return { ok: false, err: "Parol noto'g'ri" };
+    }
+    P.setProperty("ADM_XATO", "0");
+    return admKodYubor(C, tk);
+  }
+  if (a === "admKod") {
+    const k = C.get("ak" + tk), n = Number(C.get("akn" + tk) || 0);
+    if (!k) return { ok: false, qayta: true, err: "Kod eskirgan. Parolni qaytadan kiriting." };
+    if (String(d.kod || "").replace(/\D/g, "") !== k) {
+      if (n >= 4) { C.removeAll(["ak" + tk, "akn" + tk]); return { ok: false, qayta: true, err: "Kod 5 marta xato. Parolni qaytadan kiriting." }; }
+      C.put("akn" + tk, String(n + 1), 300); return { ok: false, err: "Kod noto'g'ri" };
+    }
+    C.removeAll(["ak" + tk, "akn" + tk]); C.put("au" + tk, "1", 21600);
+    const s = rows("Sessiyalar").find(x => x.token === tk);
+    send(OWNER, "✅ <b>Admin panelga kirildi</b>\n🕒 " + fmtD(NOW()) + (s && s.qurilma ? "\n💻 " + esc(s.qurilma) : "") + "\n\nBu siz bo'lmasangiz — darhol parolni almashtiring.");
+    return { ok: true };
+  }
+  if (!C.get("au" + tk)) return { ok: false, qulf: true, err: "Admin paroli kerak" };
+  return null;
+}
+function admKodYubor(C, tk) {
+  const k = String(parseInt(Utilities.getUuid().replace(/-/g, "").slice(0, 12), 16) % 900000 + 100000);
+  C.put("ak" + tk, k, 300); C.remove("akn" + tk);
+  send(OWNER, "🔐 <b>Admin panelga kirish kodi:</b> <code>" + k + "</code>\n\n5 daqiqa amal qiladi. Kodni hech kimga bermang.\nSiz kirmayotgan bo'lsangiz — e'tibor bermang va parolni almashtiring.");
+  return { ok: true, kod: true };
 }
 
 /* ---------------- REFERAL ----------------

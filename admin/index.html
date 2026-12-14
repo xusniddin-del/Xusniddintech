@@ -63,7 +63,7 @@
 <body>
 <div id="root"><div class="login"><div class="spin"></div></div></div>
 <script src="../config.js"></script>
-<script>if (/[?&]demo\b/.test(location.search)) document.write('<script src="../demo.js"><\/script>');</script>
+<script>if (/[?&]demo\b/.test(location.search) && /^(localhost|127\.0\.0\.1|)$/.test(location.hostname)) document.write('<script src="../demo.js"><\/script>');</script>
 <script src="../panel.js"></script>
 <script>
 {
@@ -77,9 +77,42 @@
     try { ME = await call("me"); } catch (e) { return XT.login(root, "Admin <span class='it'>panel</span>", "Tizim hali ulanmagan (config.js → API)."); }
     if (!ME.ok) return XT.login(root, "Admin <span class='it'>panel</span>", "Qaytadan kiring.");
     if (!ME.user.admin) { root.innerHTML = `<div class="login"><div class="card box"><h1>Ruxsat yo'q</h1><p class="mut">Bu sahifa faqat adminlar uchun.</p><a class="btn p" href="../kabinet/">Kabinetga o'tish</a></div></div>`; return; }
-    await load(); shell(); route();
+    const st = await call("admStatus").catch(() => ({}));
+    if (st.ok && !st.ochiq) return gate(st.parolBor);
+    await load(); if (A.qulf) return gate(true); shell(); route();
   }
-  const NEED = "12.09-11";
+
+  /* Admin qulfi: parol → Telegram botga keladigan 6 xonali kod */
+  const gcard = (h, p, body) => `<div class="login"><div class="card box" style="max-width:400px"><h1>${h}</h1><p class="mut">${p}</p><form id="gf" style="display:grid;gap:10px;margin-top:16px">${body}<button class="btn p" id="gb">Davom etish</button><p id="ge" style="color:#e5533d;min-height:20px;margin:0;font-size:14px"></p></form></div></div>`;
+  const gin = (id, ph, ex) => `<input id="${id}" placeholder="${ph}" required style="width:100%;min-width:0;box-sizing:border-box" ${ex || ""}>`;
+  function gate(bor, msg) {
+    root.innerHTML = gcard(bor ? "Admin <span class='it'>paroli</span>" : "Parol <span class='it'>o'rnating</span>",
+      bor ? "Parolni kiriting. Keyin Telegram botingizga 6 xonali kod keladi." : "Birinchi kirish. Kamida 8 belgili parol o'ylab toping va uni eslab qoling.",
+      gin("g1", "Parol", 'type="password" minlength="8" autocomplete="' + (bor ? "current" : "new") + '-password"') + (bor ? "" : gin("g2", "Parolni takrorlang", 'type="password" minlength="8" autocomplete="new-password"')));
+    if (msg) $("#ge").textContent = msg;
+    $("#g1").focus();
+    $("#gf").onsubmit = async e => {
+      e.preventDefault(); const p = $("#g1").value;
+      if (!bor && p !== $("#g2").value) return $("#ge").textContent = "Parollar bir xil emas";
+      $("#gb").disabled = true; $("#ge").textContent = "";
+      const r = await call(bor ? "admKirish" : "admParolSet", { parol: p }).catch(() => ({ err: "Internet xatosi" }));
+      if (!r.ok) { $("#gb").disabled = false; $("#ge").textContent = r.err || "Xato"; return; }
+      kodStep();
+    };
+  }
+  function kodStep() {
+    root.innerHTML = gcard("Telegram <span class='it'>kodi</span>", "Botingizga 6 xonali kod yuborildi. Uni shu yerga kiriting.",
+      `<input id="g1" placeholder="123456" required inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="width:100%;min-width:0;box-sizing:border-box;font-size:22px;letter-spacing:6px;text-align:center">`);
+    $("#g1").focus();
+    $("#gf").onsubmit = async e => {
+      e.preventDefault(); $("#gb").disabled = true; $("#ge").textContent = "";
+      const r = await call("admKod", { kod: $("#g1").value }).catch(() => ({ err: "Internet xatosi" }));
+      if (r.ok) return location.reload();
+      if (r.qayta) return gate(true, r.err);
+      $("#gb").disabled = false; $("#ge").textContent = r.err || "Xato"; $("#g1").select();
+    };
+  }
+  const NEED = "12.14-1";
   async function load() { A = await call("adm"); }
   const reload = async () => { await load(); shell(); route(); };
 

@@ -107,7 +107,7 @@
 <body>
 <div id="root"><div class="login"><div class="spin"></div></div></div>
 <script src="../config.js"></script>
-<script>if (/[?&]demo\b/.test(location.search)) document.write('<script src="../demo.js"><\/script>');</script>
+<script>if (/[?&]demo\b/.test(location.search) && /^(localhost|127\.0\.0\.1|)$/.test(location.hostname)) document.write('<script src="../demo.js"><\/script>');</script>
 <script src="../panel.js"></script>
 <script>
 {

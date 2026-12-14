@@ -1,7 +1,7 @@
 /* Kabinet va admin panel uchun umumiy: API, kirish, yordamchilar */
 window.XT = (() => {
   const CFG = window.XT_CONFIG || {};
-  const DEMO = /[?&]demo\b/.test(location.search);
+  const DEMO = /[?&]demo\b/.test(location.search) && /^(localhost|127\.0\.0\.1|)$/.test(location.hostname); /* jonli saytda demo yo'q */
   const API = CFG.API || "";
   const KEY = "xt-token";
   let token = "";
