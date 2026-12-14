@@ -63,7 +63,8 @@ const S = {
   EfirRoyxat: ["efir_id", "tg_id", "ism", "sana"],
   Masterklass: ["id", "slug", "nom", "sana", "sarlavha", "tavsif", "havola", "faol"],
   MKRoyxat: ["id", "sana", "mk_id", "mk", "ism", "telefon", "manba"],
-  Sessiyalar: ["token", "tg_id", "sana", "qurilma"]
+  Sessiyalar: ["token", "tg_id", "sana", "qurilma"],
+  SmsNavbat: ["id", "sana", "telefon", "ism", "matn", "manba", "holat", "xato", "urinish", "olingan", "yuborildi", "yetkazildi"]
 };
 const HDR = {};
 function sh(n) {
@@ -105,7 +106,7 @@ function botName() {
 }
 
 /* ---------------- KIRISH NUQTALARI ---------------- */
-const VER = "12.14-1"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
+const VER = "12.14-2"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
 function doGet() { return out({ ok: true, bot: botName(), ver: VER }); }
 function doPost(e) {
   let d = {};
@@ -202,6 +203,9 @@ function api(d) {
     const c = rows("Sertifikatlar").find(x => x.id === clean(d.id, 20).toUpperCase());
     return c ? { ok: true, ism: c.ism, kurs: c.kurs, sana: Utilities.formatDate(new Date(c.sana), TZ, "dd.MM.yyyy"), id: c.id } : { ok: false };
   }
+  /* «AI Klub SMS» telefon ilovasi (sessiyasiz, o'z dt kaliti bilan) */
+  if (a === "smsPair" || a === "smsPull" || a === "smsReport") return smsDevice(a, d);
+
   const u = me(d.token);
   if (!u) return { ok: false, auth: false };
 
@@ -252,6 +256,7 @@ function api(d) {
   /* ----- ADMIN ----- */
   if (!u.admin) return { ok: false, err: "Ruxsat yo'q" };
   const gate = admGate(a, d); if (gate) return gate;
+  if (/^sms[A-Z]/.test(a)) return smsAdmin(a, d);
 
   if (a === "adm") {
     const R = n => rows(n).map(clip);
@@ -562,6 +567,101 @@ function admKodYubor(C, tk) {
   C.put("ak" + tk, k, 300); C.remove("akn" + tk);
   send(OWNER, "🔐 <b>Admin panelga kirish kodi:</b> <code>" + k + "</code>\n\n5 daqiqa amal qiladi. Kodni hech kimga bermang.\nSiz kirmayotgan bo'lsangiz — e'tibor bermang va parolni almashtiring.");
   return { ok: true, kod: true };
+}
+
+/* ---------------- AI KLUB SMS ----------------
+ * SMS'lar adminning o'z telefonidagi «AI Klub SMS» ilovasi orqali, o'z SIM kartasidan ketadi.
+ * Ilova har 30 soniyada navbatni so'raydi (ish vaqti 08:00–21:00). Bitta telefon ulanadi.
+ * Telefon ma'lumoti Script Properties'da (SMS_DT, SMS_DEV), navbat — «SmsNavbat» varag'ida. */
+const SMS_CFG = { from: "08:00", to: "21:00", gap: 20, limit: 100, off: false, biz: true };
+const smsKun = () => "smsN" + Utilities.formatDate(NOW(), TZ, "yyyyMMdd");
+function smsTel(v) {
+  let x = String(v || "").replace(/\D/g, "");
+  if (x.length === 9) x = "998" + x;
+  return /^998\d{9}$/.test(x) ? "+" + x : "";
+}
+function smsDevice(a, d) {
+  const C = CacheService.getScriptCache();
+  if (a === "smsPair") {
+    const code = String(d.code || "").replace(/\D/g, "");
+    if (code.length !== 6 || !C.get("smspair_" + code)) return { error: "Kod noto'g'ri yoki eskirgan. Admin paneldan yangi kod oling" };
+    C.remove("smspair_" + code);
+    const dt = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
+    const dev = { model: clean(d.model, 60), sim: clean(d.sim, 60), appVer: clean(d.appVer, 20), sana: NOW().toISOString() };
+    P.setProperty("SMS_DT", dt); P.setProperty("SMS_DEV", JSON.stringify(dev)); C.put("smsPing", String(Date.now()), 21600);
+    send(OWNER, "📱 <b>AI Klub SMS</b> telefoni ulandi: " + esc(dev.model || "Android") + "\nEndi admin paneldan SMS yubora olasiz.");
+    return { dt: dt, name: "Xusniddin Tech", shop: "AI Klub", cfg: SMS_CFG };
+  }
+  if (!d.dt || String(d.dt) !== prop("SMS_DT")) return { error: "DEVICE" };
+  C.put("smsPing", String(Date.now()), 21600);
+  if (d.sim || d.appVer) { const dev = JSON.parse(prop("SMS_DEV") || "{}"); if (dev.sim !== String(d.sim || dev.sim) || dev.appVer !== String(d.appVer || dev.appVer)) { dev.sim = clean(d.sim || dev.sim, 60); dev.appVer = clean(d.appVer || dev.appVer, 20); P.setProperty("SMS_DEV", JSON.stringify(dev)); } }
+  if (a === "smsReport") {
+    const st = { sent: "yuborildi", delivered: "yetkazildi", failed: "xato" }[String(d.status)]; if (!st) return { error: "Holat noto'g'ri" };
+    const r = rows("SmsNavbat").find(x => x.id === String(d.id || "")); if (!r) return { ok: false };
+    if (r.holat === "yetkazildi" && st !== "yetkazildi") return { ok: true };
+    const pt = { holat: st };
+    if (st === "yuborildi") { pt.yuborildi = NOW().toISOString(); pt.xato = ""; C.put(smsKun(), String(Number(C.get(smsKun()) || 0) + 1), 90000); }
+    if (st === "yetkazildi") { pt.yetkazildi = NOW().toISOString(); if (!r.yuborildi) pt.yuborildi = pt.yetkazildi; }
+    if (st === "xato") pt.xato = clean(d.error, 200) || "Xato";
+    upd("SmsNavbat", "id", r.id, pt);
+    return { ok: true };
+  }
+  /* smsPull: navbatdan ko'pi bilan 5 ta */
+  const out = { cfg: SMS_CFG, items: [] };
+  if (d.ping || C.get("smsQ") === "0") return out;
+  const room = Math.min(5, SMS_CFG.limit - Number(C.get(smsKun()) || 0)); if (room <= 0) { out.limit = true; return out; }
+  const L = LockService.getScriptLock(); if (!L.tryLock(5000)) return out;
+  try {
+    const all = rows("SmsNavbat"), now = Date.now(), s = sh("SmsNavbat"), H = S.SmsNavbat;
+    all.filter(r => r.holat === "yuborilmoqda" && now - new Date(r.olingan).getTime() > 10 * 6e4 && Number(r.urinish) < 3).forEach(r => { r.holat = "kutmoqda"; });
+    const q = all.filter(r => r.holat === "kutmoqda").slice(0, room);
+    if (!q.length && !all.some(r => r.holat === "yuborilmoqda")) C.put("smsQ", "0", 600);
+    q.forEach(r => {
+      const pt = { holat: "yuborilmoqda", olingan: NOW().toISOString(), urinish: Number(r.urinish || 0) + 1 };
+      s.getRange(r._r, 1, 1, H.length).setValues([H.map(k => pt[k] !== undefined ? pt[k] : r[k])]);
+      out.items.push({ id: r.id, phone: String(r.telefon), text: String(r.matn) });
+    });
+  } finally { L.releaseLock(); }
+  return out;
+}
+function smsAdmin(a, d) {
+  const C = CacheService.getScriptCache();
+  if (a === "smsHolat") {
+    const dev = prop("SMS_DT") ? JSON.parse(prop("SMS_DEV") || "{}") : null, ping = Number(C.get("smsPing") || 0);
+    const all = rows("SmsNavbat"), cnt = {}; all.forEach(r => cnt[r.holat] = (cnt[r.holat] || 0) + 1);
+    return { ok: true, qurilma: dev ? Object.assign(dev, { onlayn: Date.now() - ping < 3 * 6e4, oxirgi: ping ? new Date(ping).toISOString() : "" }) : null,
+      bugun: Number(C.get(smsKun()) || 0), limit: SMS_CFG.limit, soni: cnt,
+      navbat: all.slice(-100).reverse().map(r => ({ id: r.id, sana: r.sana ? new Date(r.sana).toISOString() : "", telefon: r.telefon, ism: r.ism, matn: r.matn, manba: r.manba, holat: r.holat, xato: r.xato })) };
+  }
+  if (a === "smsKod") {
+    let code = ""; for (let i = 0; i < 5; i++) { code = String(parseInt(Utilities.getUuid().replace(/-/g, "").slice(0, 12), 16) % 900000 + 100000); if (!C.get("smspair_" + code)) break; }
+    C.put("smspair_" + code, "1", 600);
+    return { ok: true, kod: code };
+  }
+  if (a === "smsUzish") { P.deleteProperty("SMS_DT"); P.deleteProperty("SMS_DEV"); C.remove("smsPing"); return { ok: true }; }
+  if (a === "smsBekor") {
+    const s = sh("SmsNavbat"), c = S.SmsNavbat.indexOf("holat") + 1; let n = 0;
+    rows("SmsNavbat").forEach(r => { if (r.holat === "kutmoqda") { s.getRange(r._r, c).setValue("bekor"); n++; } });
+    C.put("smsQ", "0", 600); return { ok: true, n: n };
+  }
+  if (a === "smsQosh") {
+    const matn = String(d.matn || "").trim().slice(0, 480); if (matn.length < 5) return { ok: false, err: "Matn juda qisqa" };
+    let list = [];
+    if (d.mk_id) list = rows("MKRoyxat").filter(r => String(r.mk_id) === String(d.mk_id)).map(r => ({ tel: r.telefon, ism: r.ism }));
+    else list = String(d.raqamlar || "").split(/[\n,;]+/).map(x => ({ tel: x, ism: "" }));
+    const old = {}; rows("SmsNavbat").forEach(r => { if (r.holat === "kutmoqda" || r.holat === "yuborilmoqda") old[r.telefon + "|" + r.matn] = 1; });
+    const seen = {}, add2 = [], H = S.SmsNavbat, manba = clean(d.manba || (d.mk_id ? "bepul-dars" : "qo'lda"), 40);
+    list.forEach(x => {
+      const t = smsTel(x.tel); if (!t || seen[t]) return; seen[t] = 1;
+      const ism = String(x.ism || "").trim().split(/\s+/)[0] || "";
+      const m = matn.replace(/\{ism\}/g, ism || "do'stim").replace(/\s+([,!.])/g, "$1");
+      if (old[t + "|" + m]) return;
+      add2.push({ id: uid("s"), sana: NOW(), telefon: t, ism: clean(x.ism, 80), matn: m, manba: manba, holat: "kutmoqda", xato: "", urinish: 0, olingan: "", yuborildi: "", yetkazildi: "" });
+    });
+    if (add2.length) { const s = sh("SmsNavbat"); s.getRange(s.getLastRow() + 1, 1, add2.length, H.length).setNumberFormat("@").setValues(add2.map(o => H.map(k => k === "sana" ? o[k].toISOString() : String(o[k])))); C.put("smsQ", "1", 21600); }
+    return { ok: true, n: add2.length, tashlandi: list.length - add2.length, ulangan: !!prop("SMS_DT") };
+  }
+  return { ok: false, err: "Noma'lum amal" };
 }
 
 /* ---------------- REFERAL ----------------

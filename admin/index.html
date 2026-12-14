@@ -70,7 +70,7 @@
   const { call, esc, som, date, day, $, toast } = XT;
   const root = document.getElementById("root");
   let A = null, ME = null;
-  const NAV = [["dash", "Umumiy", IC.sun], ["daromad", "Daromad va voronka", IC.chart], ["arizalar", "Arizalar", IC.inbox], ["tolovlar", "To'lovlar", IC.card], ["users", "O'quvchilar", IC.users], ["vazifalar", "Vazifalar", IC.task], ["kurslar", "Kurslar va darslar", IC.book], ["efirlar", "Efirlar", IC.live], ["mk", "Bepul darslar", IC.gift], ["kanal", "Kanal rejasi", IC.cal], ["promo", "Promokodlar", IC.gift], ["sert", "Sertifikat", IC.badge], ["eslatma", "Avto-eslatmalar", IC.bell], ["xabar", "Xabar yuborish", IC.send]];
+  const NAV = [["dash", "Umumiy", IC.sun], ["daromad", "Daromad va voronka", IC.chart], ["arizalar", "Arizalar", IC.inbox], ["tolovlar", "To'lovlar", IC.card], ["users", "O'quvchilar", IC.users], ["vazifalar", "Vazifalar", IC.task], ["kurslar", "Kurslar va darslar", IC.book], ["efirlar", "Efirlar", IC.live], ["mk", "Bepul darslar", IC.gift], ["kanal", "Kanal rejasi", IC.cal], ["promo", "Promokodlar", IC.gift], ["sert", "Sertifikat", IC.badge], ["eslatma", "Avto-eslatmalar", IC.bell], ["xabar", "Xabar yuborish", IC.send], ["sms", "SMS", IC.chat]];
 
   async function boot() {
     if (!XT.token && !XT.DEMO) return XT.login(root, "Admin <span class='it'>panel</span>", "Faqat adminlar uchun. Telegram orqali kiring.");
@@ -112,7 +112,7 @@
       $("#gb").disabled = false; $("#ge").textContent = r.err || "Xato"; $("#g1").select();
     };
   }
-  const NEED = "12.14-1";
+  const NEED = "12.14-2";
   async function load() { A = await call("adm"); }
   const reload = async () => { await load(); shell(); route(); };
 
@@ -138,7 +138,7 @@
     if (v === "chiqish") { call("logout").catch(() => {}).finally(() => { XT.setToken(""); location.hash = ""; location.reload(); }); return; }
     XT.mark(v);
     $("#ttl").textContent = (NAV.find(n => n[0] === v) || NAV[0])[1];
-    const V = $("#v"); ({ dash, daromad, arizalar, tolovlar, users, vazifalar, kurslar, efirlar, mk, kanal, promo, sert, eslatma, xabar }[v] || dash)(V);
+    const V = $("#v"); ({ dash, daromad, arizalar, tolovlar, users, vazifalar, kurslar, efirlar, mk, kanal, promo, sert, eslatma, xabar, sms }[v] || dash)(V);
   }
   const uName = id => { const u = A.users.find(x => String(x.id) === String(id)); return u ? u.ism : id; };
   const tarif = id => (A.tariflar.find(t => t.id === id) || { nom: id }).nom;
@@ -262,6 +262,75 @@
     let to = "students";
     $("#to").onclick = e => { const b = e.target.closest("button"); if (!b) return; to = b.dataset.t; $("#to").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); };
     $("#sb").onclick = async () => { const t = $("#tx").value.trim(); if (t.length < 3) return toast("Matnni yozing"); if (!$("#sb").dataset.s) { $("#sb").dataset.s = 1; $("#sb").textContent = "Tasdiqlang: yuborish"; return; } $("#sb").disabled = true; const r = await call("broadcast", { text: t, to }); toast(r.ok ? r.n + " kishiga yuborildi" : "Xatolik"); xabar(V); };
+  }
+
+  /* ---------- AI Klub SMS: adminning o'z telefoni orqali ---------- */
+  const SMS_APK = "https://xusniddin-del.github.io/Oldi-berdi-ilovasi/AI-Klub-SMS.apk";
+  const smsLen = t => { const g = /^[A-Za-z0-9 @£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ!"#¤%&'()*+,\-.\/:;<=>?¡ÄÖÑÜ§¿äöñüà^{}\\\[~\]|€]*$/.test(t), n = t.length;
+    return { n, g, p: g ? (n <= 160 ? 1 : Math.ceil(n / 153)) : (n <= 70 ? 1 : Math.ceil(n / 67)) }; };
+  let smsT = 0;
+  async function sms(V) {
+    clearInterval(smsT);
+    V.innerHTML = `<div class="card pad mut">Yuklanmoqda…</div>`;
+    const H = await call("smsHolat").catch(() => ({}));
+    if (!H.ok) { V.innerHTML = `<div class="card pad">${H.qulf ? "Admin paroli kerak — sahifani yangilang." : "SMS bo'limi ishlashi uchun yangi Code.gs'ni joylang (Deploy → New version)."}</div>`; return; }
+    const Q = H.qurilma, CN = H.soni || {}, M = (A.masterklass || []).slice().sort((a, b) => new Date(b.sana || 0) - new Date(a.sana || 0)), RG = A.mkRoyxat || [];
+    const pill = h => { const c = { kutmoqda: "#8a6d00;background:#fff4d6", yuborilmoqda: "#1d4ed8;background:#e0e9ff", yuborildi: "#0b6b3a;background:#dcf5e7", yetkazildi: "#0b6b3a;background:#c7f0d8", xato: "#a01c0c;background:#fde3df" }[h] || "#666;background:#eee"; return `<span style="padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap;color:${c}">${esc(h)}</span>`; };
+    const ago = t => { if (!t) return "—"; const m = Math.round((Date.now() - new Date(t)) / 6e4); return m < 1 ? "hozirgina" : m < 60 ? m + " daqiqa oldin" : date(t); };
+    const def = "Assalomu alaykum, {ism}! Bugun soat 19:00 da bepul jonli efir: \"AI bilan 30 daqiqada sayt\". Telegram guruhida kutamiz. Xusniddin Tech";
+    const kut = (CN.kutmoqda || 0) + (CN.yuborilmoqda || 0);
+    V.innerHTML = `
+      <div class="card pad" style="display:grid;gap:12px;margin-bottom:14px">
+        ${Q ? `<div class="row" style="align-items:flex-start"><div><b>📱 ${esc(Q.model || "Telefon")}</b> <span style="font-weight:600;color:${Q.onlayn ? "#0b6b3a" : "#a01c0c"}">● ${Q.onlayn ? "onlayn" : "oflayn"}</span>
+            <div class="mut" style="font-size:13px">${esc(Q.sim || "SIM")} · ilova ${esc(Q.appVer || "")} · oxirgi aloqa: ${ago(Q.oxirgi)}</div></div>
+            <button class="btn g sm sp" id="uz">Uzish</button></div>
+            ${Q.onlayn ? "" : `<p class="mut" style="font-size:13px;margin:0">Telefonda internet va «AI Klub SMS» ilovasi yoqilganini tekshiring. SMS'lar navbatda kutib turadi.</p>`}`
+        : `<b>Telefon ulanmagan</b>
+            <p class="mut" style="margin:0">Android telefoningizga «AI Klub SMS» ilovasini o'rnating, keyin «Ulash kodi olish»ni bosib, kodni ilovaga yozing. SMS'lar shu telefonning SIM kartasidan ketadi.</p>
+            <div class="row" style="gap:10px;justify-content:flex-start;flex-wrap:wrap"><a class="btn g sm" href="${SMS_APK}" download>⬇ Ilovani yuklab olish</a><button class="btn p sm" id="kd">Ulash kodi olish</button></div>
+            <div id="kdv"></div>`}
+      </div>
+      <div class="grid3" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:14px">
+        <div class="card pad stat"><span>Bugun yuborildi</span><b>${H.bugun} / ${H.limit}</b></div>
+        <div class="card pad stat"><span>Navbatda</span><b>${kut}</b></div>
+        <div class="card pad stat"><span>Yetkazildi</span><b>${CN.yetkazildi || 0}</b></div>
+        <div class="card pad stat"><span>Xato</span><b>${CN.xato || 0}</b></div></div>
+      <div class="card pad" style="display:grid;gap:12px;margin-bottom:14px;max-width:720px"><b>SMS yuborish</b>
+        <div class="seg" id="to"><button data-t="mk" aria-pressed="true">Bepul dars ro'yxati</button><button data-t="q" aria-pressed="false">Raqamlar</button></div>
+        <div id="tov"></div>
+        <label>Matn <span class="mut" id="ln" style="font-weight:400"></span><textarea id="tx" rows="4">${esc(def)}</textarea></label>
+        <p class="mut" style="font-size:13px;margin:0">{ism} o'rniga odamning ismi qo'yiladi. Emoji va o‘ kabi maxsus belgilar SMS'ni ikki barobar qisqartiradi.</p>
+        <button class="btn p" id="sb" style="width:max-content">Navbatga qo'shish</button></div>
+      <div class="card pad"><div class="row"><b>Oxirgi SMS'lar</b>${CN.kutmoqda ? '<button class="btn g sm sp" id="bk">Kutayotganlarni bekor qilish</button>' : ""}</div>
+        ${H.navbat.length ? `<div style="display:grid;gap:8px;margin-top:10px">${H.navbat.map(r => `<div class="row" style="gap:10px;border-top:1px solid rgba(127,127,127,.15);padding-top:8px;align-items:flex-start;flex-wrap:nowrap"><div style="min-width:0;flex:1"><b>${esc(r.ism || r.telefon)}</b> <span class="mut" style="font-size:13px">${r.ism ? esc(r.telefon) + " · " : ""}${ago(r.sana)}</span><div class="mut" style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.matn)}</div>${r.xato ? `<div style="color:#a01c0c;font-size:12px">${esc(r.xato)}</div>` : ""}</div>${pill(r.holat)}</div>`).join("")}</div>` : `<p class="mut">Hozircha SMS yo'q.</p>`}</div>`;
+    let to = "mk";
+    const drawTo = () => { $("#tov").innerHTML = to === "mk"
+      ? (M.length ? `<select id="mkid">${M.map(m => `<option value="${esc(m.id)}">${esc(m.nom)} — ${RG.filter(r => r.mk_id === m.id).length} kishi</option>`).join("")}</select>` : `<p class="mut" style="margin:0">Bepul dars hali yo'q — «Bepul darslar» bo'limida qo'shing.</p>`)
+      : `<textarea id="rq" rows="3" placeholder="+998 90 123 45 67 — har biri yangi qatorda"></textarea>`; };
+    drawTo();
+    $("#to").onclick = e => { const b = e.target.closest("button"); if (!b) return; to = b.dataset.t; $("#to").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); drawTo(); };
+    const ln = () => { const L = smsLen($("#tx").value); $("#ln").textContent = "· " + L.n + " belgi · " + L.p + " ta SMS" + (L.g ? "" : " (maxsus belgi bor)"); $("#ln").style.color = L.p > 1 ? "#a01c0c" : ""; };
+    $("#tx").oninput = ln; ln();
+    $("#sb").onclick = async () => {
+      const matn = $("#tx").value.trim(), body = { matn };
+      if (to === "mk") { if (!$("#mkid")) return toast("Bepul dars yo'q"); body.mk_id = $("#mkid").value; } else { body.raqamlar = $("#rq").value; if (!body.raqamlar.trim()) return toast("Raqamlarni yozing"); }
+      if (matn.length < 5) return toast("Matnni yozing");
+      if (!$("#sb").dataset.s) { $("#sb").dataset.s = 1; $("#sb").textContent = "Tasdiqlang: navbatga qo'shish"; return; }
+      $("#sb").disabled = true;
+      const r = await call("smsQosh", body).catch(() => ({}));
+      if (!r.ok) { $("#sb").disabled = false; return toast(r.err || "Xatolik"); }
+      toast(r.n + " ta SMS navbatga qo'shildi" + (r.tashlandi ? ", " + r.tashlandi + " ta takror/noto'g'ri raqam tashlandi" : "") + (r.ulangan ? "" : ". Telefon ulangach ketadi"));
+      sms(V);
+    };
+    if ($("#bk")) $("#bk").onclick = async () => { if (!$("#bk").dataset.s) { $("#bk").dataset.s = 1; $("#bk").textContent = "Tasdiqlang"; return; } const r = await call("smsBekor").catch(() => ({})); toast(r.ok ? r.n + " ta SMS bekor qilindi" : "Xatolik"); sms(V); };
+    if ($("#uz")) $("#uz").onclick = async () => { if (!$("#uz").dataset.s) { $("#uz").dataset.s = 1; $("#uz").textContent = "Tasdiqlang: uzish"; return; } await call("smsUzish").catch(() => {}); toast("Telefon uzildi"); sms(V); };
+    if ($("#kd")) $("#kd").onclick = async () => {
+      $("#kd").disabled = true; const r = await call("smsKod").catch(() => ({}));
+      if (!r.ok) { $("#kd").disabled = false; return toast("Xatolik"); }
+      $("#kdv").innerHTML = `<div style="font-size:34px;font-weight:800;letter-spacing:8px">${esc(r.kod)}</div><p class="mut" style="margin:4px 0 0;font-size:13px">Ilovada shu kodni yozing. 10 daqiqa amal qiladi. Ulangach, sahifa o'zi yangilanadi.</p>`;
+      const t0 = Date.now();
+      smsT = setInterval(async () => { if (location.hash !== "#sms" || Date.now() - t0 > 6e5) return clearInterval(smsT); const h = await call("smsHolat").catch(() => ({})); if (h.qurilma) { clearInterval(smsT); toast("Telefon ulandi ✓"); sms(V); } }, 5000);
+    };
   }
 
   /* ---------- Excel (CSV) eksport ---------- */
