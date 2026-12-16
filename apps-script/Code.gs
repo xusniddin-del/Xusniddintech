@@ -118,7 +118,7 @@ function botName() {
 }
 
 /* ---------------- KIRISH NUQTALARI ---------------- */
-const VER = "12.16-0"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
+const VER = "12.17-0"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
 function doGet() { return out({ ok: true, bot: botName(), ver: VER }); }
 function doPost(e) {
   let d = {};
@@ -728,7 +728,8 @@ function sertSend(c) {
     payload: { chat_id: String(c.tg_id), parse_mode: "HTML", caption: "🎓 <b>Tabriklaymiz, " + esc(String(c.ism).split(" ")[0]) + "!</b>\n«" + esc(c.kurs) + "» kursini to'liq tugatdingiz.\nSertifikat № " + c.id, document: sertPdf(c) } });
   return r.getResponseCode() === 200;
 }
-/* Sertifikat: Google Slides orqali (fon rasmi saytda: img/sert-bg.jpg), keyin PDF. Koordinatalar 720×405 pt sahifada. */
+/* Sertifikat: Google Slides orqali. Fon, rasm va logotiplar saytda: img/sert-bg.jpg (1800×1013), keyin PDF. Koordinatalar 720×405 pt sahifada. */
+function sertImg(url) { try { return UrlFetchApp.fetch(url).getBlob(); } catch (x) { console.error("rasm", url, x); return null; } }
 function sertPdf(c) {
   const site = (prop("SAYT") || "https://xusniddintech.uz").replace(/\/$/, "");
   const pres = SlidesApp.create("Sertifikat " + c.id), id = pres.getId();
@@ -743,25 +744,48 @@ function sertPdf(c) {
       b.getText().getParagraphStyle().setParagraphAlignment(right ? SlidesApp.ParagraphAlignment.END : SlidesApp.ParagraphAlignment.START).setSpaceAbove(0).setSpaceBelow(0).setLineSpacing(100);
       return b;
     };
-    const ds = rows("Darslar").filter(d => d.kurs_id === c.kurs_id), min = ds.reduce((s2, d) => s2 + Number(d.daqiqa || 0), 0);
+    const box = (x, y, w, h, fill, line) => {
+      const r = sl.insertShape(SlidesApp.ShapeType.ROUND_RECTANGLE, x * k, y * k, w * k, h * k);
+      r.getFill().setSolidFill(fill);
+      if (line) { r.getBorder().getLineFill().setSolidFill(line); r.getBorder().setWeight(1 * k); } else r.getBorder().setTransparent();
+      return r;
+    };
     const dt = new Date(c.sana);
-    T("Xusniddin Tech bitiruvchisi " + dt.getFullYear(), 34, 131, 420, 19, 800, "#e2480f");
-    T(c.ism, 34, 180, 400, 17, 800);
-    T(c.kurs, 34, 222, 400, 17, 800);
-    T(ds.length + " dars" + (min ? ", " + (min >= 60 ? Math.floor(min / 60) + " soat " : "") + (min % 60 ? min % 60 + " daqiqa" : "") : "") + ".", 34, 249, 300, 9.5, 400, "#55534e");
-    T(Utilities.formatDate(dt, TZ, "dd.MM.yyyy"), 424, 349, 200, 7.5, 400, "#55534e", true);
-    T(c.id, 424, 363, 200, 9.5, 800, "#151515", true);
-    sigs().forEach((g, i) => {
-      const x = i ? 206 : 34;
-      if (g.file) { try { const im = sl.insertImage(DriveApp.getFileById(g.file).getBlob()); const r = im.getWidth() / im.getHeight(), h = Math.min(36, 150 / r); im.setLeft(x * k).setTop((330 - h - 2) * k).setHeight(h * k).setWidth(h * r * k); } catch (e) { g.file = ""; } }
-      if (!g.file) { const b = T(g.qisqa, x, 300, 150, 24, 400, "#2b2b2b"); try { b.getText().getTextStyle().setFontFamily("Caveat"); } catch (e) {} b.setRotation(-4); }
-      T(g.ism, x, 339, 160, 9, 700);
-      T(g.rol, x, 352, 160, 7.5, 400, "#6b6964");
-    });
+    /* Ism va kurs */
+    T(c.ism, 34, 203, 480, 26, 800);
+    const kt = c.kurs + " kursini muvaffaqiyatli tamomlagani uchun Xusniddin Tech sertifikatni topshirdi.";
+    const kb = T(kt, 34, 244, 420, 12.8, 400, "#3b3935");
+    kb.getText().getParagraphStyle().setLineSpacing(135);
+    const tx = kb.getText(), n1 = String(c.kurs).length, n2 = kt.indexOf("Xusniddin Tech");
+    try { tx.getRange(0, n1).getTextStyle().setForegroundColor("#151515").setBold(true); tx.getRange(n2, n2 + 14).getTextStyle().setForegroundColor("#e2480f").setBold(true); } catch (x) {}
+    /* O'ng panel: sana, tekshirish matni, QR */
+    const pill = box(518, 13.6, 74.4, 18.4, "#ffffff", "#151515");
+    pill.getText().setText(Utilities.formatDate(dt, TZ, "dd.MM.yyyy"));
+    const ps = pill.getText().getTextStyle(); ps.setFontSize(10.4 * k).setForegroundColor("#151515"); try { ps.setFontFamilyAndWeight("Onest", 500); } catch (x) {}
+    pill.setContentAlignment(SlidesApp.ContentAlignment.MIDDLE); pill.getText().getParagraphStyle().setParagraphAlignment(SlidesApp.ParagraphAlignment.CENTER);
+    T("Haqiqiyligini QR kod orqali tekshirish mumkin\nTasdiqlash kodi: " + c.id, 518, 39, 125, 8, 700, "#ffffff");
+    box(654.4, 13.6, 51.2, 51.2, "#ffffff");
     try {
-      const qr = UrlFetchApp.fetch("https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&data=" + encodeURIComponent(site + "/sertifikat/?id=" + c.id)).getBlob();
-      sl.insertImage(qr, 634 * k, 318 * k, 60 * k, 60 * k);
+      const qr = UrlFetchApp.fetch("https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=0&data=" + encodeURIComponent(site + "/sertifikat/?id=" + c.id)).getBlob();
+      sl.insertImage(qr, 658.4 * k, 17.6 * k, 43.2 * k, 43.2 * k);
     } catch (x) { console.error("qr", x); }
+    /* Imzolar: Drive'dagi fayl, bo'lmasa saytdagi standart rasm, bo'lmasa qo'lyozma shrift */
+    const def = ["imzo-xusniddin", "imzo-salomat"], X = [35.2, 320], W = [74, 84];
+    sigs().forEach((g, i) => {
+      let blob = null;
+      if (g.file) { try { blob = DriveApp.getFileById(g.file).getBlob(); } catch (e) { g.file = ""; } }
+      if (!blob && def[i] && !prop("SIG" + g.n + "_ISM")) blob = sertImg(site + "/img/" + def[i] + ".png");
+      if (blob) { try { const im = sl.insertImage(blob); const r = im.getWidth() / im.getHeight(), w = W[i], h = Math.min(60, w / r); im.setLeft((X[i] + (i ? 25 : 26)) * k).setTop((350 - h) * k).setHeight(h * k).setWidth(h * r * k); } catch (e) { blob = null; } }
+      if (!blob) { const b = T(g.qisqa, X[i] + 20, 318, 150, 24, 400, "#2b2b2b"); try { b.getText().getTextStyle().setFontFamily("Caveat"); } catch (e) {} b.setRotation(-4); }
+      T(g.ism, X[i], 358, 170, 9.6, 700);
+      T(g.rol, X[i], 372, 170, 8.4, 400, "#6b6964");
+    });
+    /* Muhr: ikki imzo o'rtasida, haqiqiy o'lchamda (~4 sm) */
+    let st = null;
+    const pf = prop("PECHAT_FILE");
+    if (pf) { try { st = DriveApp.getFileById(pf).getBlob(); } catch (e) {} }
+    if (!st) st = sertImg(site + "/img/pechat.png");
+    if (st) { try { const im = sl.insertImage(st); const r = im.getWidth() / im.getHeight(); im.setHeight(94 * k).setWidth(94 * r * k).setLeft((245 - 47 * r) * k).setTop(286 * k).setRotation(-8); } catch (e) { console.error("muhr", e); } }
     pres.saveAndClose();
     return DriveApp.getFileById(id).getAs("application/pdf").setName("Sertifikat-" + c.id + ".pdf");
   } finally { try { DriveApp.getFileById(id).setTrashed(true); } catch (x) {} }
