@@ -63,10 +63,32 @@ h1{font:400 clamp(52px,7vw,88px)/.92 var(--bb);margin:20px 0 22px;letter-spacing
   .sig{right:18px;bottom:30px;font-size:34px}
   .form{padding:20px}.date{font-size:26px}
 }
-h1{font-size:clamp(46px,5.8vw,76px)!important}
+h1{font-size:clamp(40px,4.6vw,66px)!important;margin:14px 0 14px!important}
+.wrap{padding-top:84px!important;padding-bottom:28px!important}
+.sub{font-size:clamp(16px,1.5vw,19px)!important;padding:2px 0 2px 18px!important}
+.form{margin-top:14px!important;padding:20px!important;gap:10px!important}
+.form .in{height:54px!important}.btn{height:58px!important;font-size:25px!important}
+@media(min-width:901px) and (max-height:800px){.pts{display:none}.wrap{padding-top:64px!important;padding-bottom:14px!important}h1{font-size:clamp(38px,3.9vw,56px)!important;margin:10px 0 10px!important}.sub{font-size:16px!important}.date{font-size:26px!important;padding:8px 16px!important}.badge{margin-top:0!important;padding:6px 16px!important;font-size:16px!important}#cnt{margin-top:10px!important}.form{margin-top:8px!important;padding:16px!important;gap:8px!important}.form .in{height:48px!important}.btn{height:52px!important}.note{display:none}}
+.note{margin:0!important;font-size:13px!important}.err:empty{display:none}
 .left{display:inline-block;margin-top:14px;font-weight:700;color:var(--or2)}
-.pts{display:grid;gap:6px;margin-top:18px;font-size:16px;color:#d9d9d9;max-width:540px}.pts div{display:flex;gap:10px}.pts b{color:var(--or2)}
+.pts{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;margin-top:14px;font-size:15px;color:#d9d9d9;max-width:560px}.pts div{display:flex;gap:10px}.pts b{color:var(--or2)}
 .bar{height:8px;border-radius:99px;background:#262626;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--or2),var(--or));border-radius:99px}
+/* ---- toza tartib: hammasi bitta chap chiziqda ---- */
+#c{max-width:520px}
+.tags{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tags .date{margin:0!important;height:44px;padding:0 16px!important;font-size:25px!important;border-radius:12px;gap:9px}
+.tags .date svg{width:20px;height:20px}
+.tags .badge{margin:0!important;height:44px;padding:0 18px!important;font-size:16px!important}
+h1{font-size:clamp(40px,4.4vw,62px)!important;line-height:.95!important;margin:22px 0 16px!important}
+.sub{font-size:clamp(16px,1.45vw,18px)!important;font-weight:600!important;line-height:1.45!important;padding:2px 0 2px 16px!important;max-width:100%!important;color:#e9e9e9}
+.meta{margin:14px 0 0;font-size:14px;color:#9d9d9d;letter-spacing:.01em}
+.form{margin-top:22px!important;max-width:100%!important;padding:20px!important;gap:10px!important}
+#cnt{margin:0 0 4px!important;max-width:none!important}
+#cnt .left{margin:0!important;display:block;font-size:15px}
+.note{text-align:center;margin:2px 0 0!important}
+.pts{display:none!important}
+@media(max-width:900px){#c{max-width:none}.tags .date{font-size:22px!important}}
+@media(min-width:901px) and (max-height:800px){h1{margin:14px 0 12px!important;font-size:clamp(36px,3.8vw,52px)!important}.sub{font-size:15px!important}.meta{margin-top:10px}.form{margin-top:14px!important;padding:16px!important;gap:8px!important}.note{display:none}.tags .date,.tags .badge{height:38px}}
 </style>
 </head>
 <body>
@@ -74,13 +96,12 @@ h1{font-size:clamp(46px,5.8vw,76px)!important}
 <main class="wrap">
   <div class="top"><a class="brand" href="/"><i><svg width="12" height="17" viewBox="0 0 16 22" fill="#fff"><path d="M2 1h5l8 10-8 10H2l8-10z"/></svg></i>XUSNIDDIN TECH</a></div>
   <section id="c">
-    <span class="date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>28-DEKABR</span><br>
-    <span class="badge">Faqat ayollar uchun · bepul</span>
-    <h1>Uydan chiqmay kompyuter o'rganing</h1>
-    <p class="sub">Shifokor, o'qituvchi yoki uy bekasi — hammasi uchun. Noldan, jonli darslar bilan.</p>
-    <div class="pts"><div><b>✓</b>3 oy, haftasiga 2 dars, soat 18:00 da</div><div><b>✓</b>Tajriba shart emas, faqat qiziqish va sabr</div><div><b>✓</b>Darslar yozuvi kabinetda qoladi</div><div><b>✓</b>Oxirida sertifikat</div></div>
-    <div id="cnt" style="max-width:520px;margin-top:20px"></div>
+    <div class="tags"><span class="date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>28-DEKABR</span><span class="badge">Faqat ayollar uchun · bepul</span></div>
+    <h1>Uydan chiqmay daromad topishni o'rganing</h1>
+    <p class="sub">Shifokor, o'qituvchi yoki uy bekasi — kompyuterni noldan o'rganib, uyda daromad qilishni boshlang.</p>
+    <p class="meta">3 oy&nbsp;&nbsp;·&nbsp;&nbsp;haftasiga 2 jonli dars&nbsp;&nbsp;·&nbsp;&nbsp;soat 18:00&nbsp;&nbsp;·&nbsp;&nbsp;sertifikat</p>
     <form class="form" id="f" novalidate>
+      <div id="cnt"></div>
       <label class="in"><input id="ism" placeholder="Ismingizni kiriting" autocomplete="name" maxlength="60"></label>
       <label class="in"><b>+998</b><input id="tel" inputmode="numeric" placeholder="90 123 45 67" autocomplete="tel-national" maxlength="12"></label>
       <button class="btn" id="go">Ro'yxatdan o'tish</button>
@@ -88,7 +109,7 @@ h1{font-size:clamp(46px,5.8vw,76px)!important}
       <p class="note">Kursda qatnashish uchun uyda kompyuter yoki noutbuk bo'lishi shart.</p>
     </form>
   </section>
-  <div class="ph"><img src="/img/kesilgan/xusniddin-mk.webp" alt="Xusniddin Sharofiddinov"><span class="sig">Xusniddin Sharofiddinov</span></div>
+  <div class="ph"><img src="/img/kesilgan/xusniddin-ayollar.webp" alt="Xusniddin Sharofiddinov"><span class="sig">Xusniddin Sharofiddinov</span></div>
 </main>
 <script src="/config.js"></script>
 <script>
