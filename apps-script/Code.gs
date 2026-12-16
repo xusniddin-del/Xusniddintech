@@ -77,7 +77,7 @@ const S = {
   MKRoyxat: ["id", "sana", "mk_id", "mk", "ism", "telefon", "manba"],
   Sessiyalar: ["token", "tg_id", "sana", "qurilma"],
   Adminlar: ["id", "tg_id", "ism", "rol", "sana"],
-  Ayollar: ["id", "sana", "ism", "telefon", "tg_id", "shahar", "kasb", "kompyuter", "daraja", "login", "parol", "holat", "izoh"],
+  Ayollar: ["id", "sana", "ism", "telefon", "tg_id", "shahar", "kasb", "kompyuter", "daraja", "login", "parol", "holat", "izoh", "yosh"],
   SmsNavbat: ["id", "sana", "telefon", "ism", "matn", "manba", "holat", "xato", "urinish", "olingan", "yuborildi", "yetkazildi"]
 };
 const HDR = {};
@@ -120,7 +120,7 @@ function botName() {
 }
 
 /* ---------------- KIRISH NUQTALARI ---------------- */
-const VER = "12.19-0"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
+const VER = "12.19-1"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
 function doGet() { return out({ ok: true, bot: botName(), ver: VER }); }
 function doPost(e) {
   let d = {};
@@ -1085,9 +1085,12 @@ function ayolReg(d) {
     return { ok: true, link: "https://t.me/" + botName() + "?start=ay_" + r.id, qabul: r.holat === "Qabul", toldi: ayolBand() >= AYOL_MAX && r.holat !== "Qabul" };
   } finally { lk.releaseLock(); }
 }
+const AYOL_MIN_YOSH = 20; /* qabul: 20 yoshdan KATTA (21+) */
+const AYOL_Q_YOSH = "🎂 <b>1/5.</b> Yoshingiz nechada? (faqat raqam bilan, masalan: 32)";
+const AYOL_YOSH_YOQ = "Rahmat! 🌸\n\nBu bepul kurs <b>20 yoshdan katta</b> ayollar uchun, shuning uchun hozir sizni qabul qila olmaymiz. Yangi guruhlar va kurslar e'lon qilinganda @xusniddintech kanalida ko'rasiz.";
 const AYOL_Q = [
-  "🏙 <b>1/4.</b> Qaysi shahar yoki tumanda yashaysiz?",
-  "💼 <b>2/4.</b> Kasbingiz nima? (masalan: shifokor, o'qituvchi, uy bekasi)"
+  "🏙 <b>2/5.</b> Qaysi shahar yoki tumanda yashaysiz?",
+  "💼 <b>3/5.</b> Kasbingiz nima? (masalan: shifokor, o'qituvchi, uy bekasi)"
 ];
 function ayolStart(f, id) {
   const C = CacheService.getScriptCache(), r = rows("Ayollar").find(x => x.id === id);
@@ -1095,16 +1098,24 @@ function ayolStart(f, id) {
   upsertUser(f, r.telefon);
   upd("Ayollar", "id", id, { tg_id: f.id });
   if (r.holat === "Qabul") return ayolDone(f, r, true);
-  C.put("aq" + f.id, JSON.stringify({ id: id, s: 0 }), 3600);
-  return send(f.id, "Assalomu alaykum, <b>" + esc(r.ism.split(" ")[0]) + "</b>! 🌸\n\n«Kompyuter savodxonligi» bepul kursiga xush kelibsiz. 4 ta qisqa savolga javob bering — shundan keyin kabinetingiz ochiladi.\n\n" + AYOL_Q[0]);
+  if (r.holat === "Yosh mos emas") return send(f.id, AYOL_YOSH_YOQ);
+  const ya = parseInt(r.yosh, 10), yok = ya > AYOL_MIN_YOSH;
+  C.put("aq" + f.id, JSON.stringify({ id: id, s: yok ? 0 : "y" }), 3600);
+  return send(f.id, "Assalomu alaykum, <b>" + esc(r.ism.split(" ")[0]) + "</b>! 🌸\n\n«Kompyuter savodxonligi» bepul kursiga xush kelibsiz. 5 ta qisqa savolga javob bering — shundan keyin kabinetingiz ochiladi.\n\n" + (yok ? AYOL_Q[0] : AYOL_Q_YOSH));
 }
 function ayolText(f, txt) {
   const C = CacheService.getScriptCache(), st = JSON.parse(C.get("aq" + f.id) || "{}");
   if (!st.id) return;
+  if (st.s === "y") {
+    const yo = parseInt(String(txt).replace(/\D/g, ""), 10);
+    if (!(yo >= 5 && yo <= 99)) return send(f.id, "Yoshingizni raqam bilan yozing, masalan: <b>32</b>");
+    if (yo <= AYOL_MIN_YOSH) { upd("Ayollar", "id", st.id, { yosh: yo, holat: "Yosh mos emas" }); C.remove("aq" + f.id); const rr = rows("Ayollar").find(x => x.id === st.id); toAdmins("🌸 Ayollar kursi: <b>" + esc(rr ? rr.ism : "") + "</b> — yoshi " + yo + ", qabul qilinmadi (20 dan katta bo'lishi kerak)."); return send(f.id, AYOL_YOSH_YOQ); }
+    upd("Ayollar", "id", st.id, { yosh: yo }); C.put("aq" + f.id, JSON.stringify({ id: st.id, s: 0 }), 3600); return send(f.id, AYOL_Q[0]);
+  }
   if (st.s === 0) { upd("Ayollar", "id", st.id, { shahar: clean(txt, 60) }); C.put("aq" + f.id, JSON.stringify({ id: st.id, s: 1 }), 3600); return send(f.id, AYOL_Q[1]); }
   if (st.s === 1) {
     upd("Ayollar", "id", st.id, { kasb: clean(txt, 60) }); C.put("aq" + f.id, JSON.stringify({ id: st.id, s: 2 }), 3600);
-    return send(f.id, "💻 <b>3/4.</b> Uyda kompyuter yoki noutbukingiz bormi?\n<i>Vazifalarni kompyuterda bajarish shart.</i>", { reply_markup: { inline_keyboard: [[{ text: "Ha, bor", callback_data: "ay:k1" }, { text: "Hozircha yo'q", callback_data: "ay:k0" }]] } });
+    return send(f.id, "💻 <b>4/5.</b> Uyda kompyuter yoki noutbukingiz bormi?\n<i>Vazifalarni kompyuterda bajarish shart.</i>", { reply_markup: { inline_keyboard: [[{ text: "Ha, bor", callback_data: "ay:k1" }, { text: "Hozircha yo'q", callback_data: "ay:k0" }]] } });
   }
   return send(f.id, "Iltimos, pastdagi tugmalardan birini tanlang 👇");
 }
@@ -1115,7 +1126,7 @@ function ayolCb(f, q, v) {
   if (v === "k0" || v === "k1") {
     upd("Ayollar", "id", st.id, { kompyuter: v === "k1" ? "Ha" : "Yo'q" }); C.put("aq" + f.id, JSON.stringify({ id: st.id, s: 3 }), 3600);
     tg("editMessageText", { chat_id: f.id, message_id: q.message.message_id, text: "💻 Kompyuter: <b>" + (v === "k1" ? "bor" : "hozircha yo'q") + "</b>", parse_mode: "HTML" });
-    return send(f.id, "🎯 <b>4/4.</b> Kompyuterda qanchalik ishlay olasiz?", { reply_markup: { inline_keyboard: [[{ text: "Umuman bilmayman", callback_data: "ay:d0" }], [{ text: "Telefonda yaxshi ishlayman", callback_data: "ay:d1" }], [{ text: "Ozgina bilaman", callback_data: "ay:d2" }]] } });
+    return send(f.id, "🎯 <b>5/5.</b> Kompyuterda qanchalik ishlay olasiz?", { reply_markup: { inline_keyboard: [[{ text: "Umuman bilmayman", callback_data: "ay:d0" }], [{ text: "Telefonda yaxshi ishlayman", callback_data: "ay:d1" }], [{ text: "Ozgina bilaman", callback_data: "ay:d2" }]] } });
   }
   if (/^d[012]$/.test(v)) {
     const dn = ["Umuman bilmaydi", "Telefonda ishlaydi", "Ozgina biladi"][+v[1]];
