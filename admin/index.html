@@ -148,7 +148,9 @@
   const active = id => A.obunalar.filter(o => String(o.tg_id) === String(id) && (o.tur === "kurs" || new Date(o.tugash) >= new Date()));
   function modal(html, onOpen) {
     const m = document.createElement("div"); m.className = "modal"; m.innerHTML = `<div class="box">${html}</div>`;
-    m.addEventListener("click", e => { if (e.target === m || e.target.closest("[data-x]")) m.remove(); });
+    let dn = null; /* matnni sichqoncha bilan belgilab, oynadan tashqarida qo'yib yuborsangiz oyna yopilmasin */
+    m.addEventListener("mousedown", e => { dn = e.target; });
+    m.addEventListener("click", e => { if ((e.target === m && dn === m) || e.target.closest("[data-x]")) m.remove(); dn = null; });
     document.body.append(m); onOpen && onOpen(m); return m;
   }
 
