@@ -1069,7 +1069,7 @@ function ayolDone(f, r, qayta) {
   let parol = ""; for (let i = 0; i < 6; i++) parol += A[Math.floor(Math.random() * A.length)];
   upd("Ayollar", "id", r.id, { login: login, parol: ayolHash(login, parol) });
   const site = prop("SAYT") || "https://xusniddintech.uz";
-  return send(f.id, (qayta ? "Siz allaqachon ro'yxatdasiz ✅\nYangi parol berildi.\n\n" : "🎉 <b>Tabriklaymiz, siz kursga qabul qilindingiz!</b>\n\n") + "🔑 <b>Kabinetga kirish</b>\nLogin: <code>" + login + "</code>\nParol: <code>" + parol + "</code>\n\n📅 Darslar <b>28-dekabrdan</b> boshlanadi, haftasiga 2 marta, soat 18:00 da.\nJonli efir havolasi va vazifalar kabinetda bo'ladi.\n\n<i>Parolni saqlab qo'ying. Unutsangiz, shu botda havolani qayta bosing — yangisini beraman.</i>", { reply_markup: { inline_keyboard: [[{ text: "🎓 Kabinetni ochish", url: site + "/kabinet/" }]] } });
+  return send(f.id, (qayta ? "Siz allaqachon ro'yxatdasiz ✅\nYangi parol berildi.\n\n" : "🎉 <b>Tabriklaymiz, siz kursga qabul qilindingiz!</b>\n\n") + "🔑 <b>Kabinetga kirish</b>\nLogin: <code>" + login + "</code>\nParol: <code>" + parol + "</code>\n\n📅 Darslar <b>28-dekabrdan</b> boshlanadi, haftasiga 2 marta, soat 19:00 da.\nJonli efir havolasi va vazifalar kabinetda bo'ladi.\n\n<i>Parolni saqlab qo'ying. Unutsangiz, shu botda havolani qayta bosing — yangisini beraman.</i>", { reply_markup: { inline_keyboard: [[{ text: "🎓 Kabinetni ochish", url: site + "/kabinet/" }]] } });
 }
 function parolKirish(d) {
   const C = CacheService.getScriptCache(), login = clean(d.login, 20).replace(/\D/g, "").slice(-9), p = String(d.parol || "").trim().toLowerCase().slice(0, 30), k = "pk" + login;
