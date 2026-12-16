@@ -34,6 +34,7 @@ button{min-height:50px;padding:0 22px;border:0;border-radius:14px;background:lin
 .ok .t{color:#1f9d55}.no .t{color:#c63a2d}
 .res dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
 .res dt{color:#6b6964}.res dd{margin:0;font-weight:700}
+#dl{margin-top:6px}
 .spin{width:24px;height:24px;border:3px solid #e3e1db;border-top-color:#f0531c;border-radius:50%;animation:s 1s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
 [hidden]{display:none!important}
@@ -48,6 +49,7 @@ button{min-height:50px;padding:0 22px;border:0;border-radius:14px;background:lin
   <div id="r" aria-live="polite"></div>
 </main>
 <script src="../config.js"></script>
+<script src="../vendor/jspdf.umd.min.js"></script><script src="../vendor/qrcode.js"></script><script src="cert.js"></script>
 <script>
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 async function check(id) {
@@ -56,12 +58,20 @@ async function check(id) {
   let j = null;
   try { const r = await fetch(window.XT_CONFIG.API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "sertTekshir", id }) }); j = await r.json(); } catch (e) {}
   $("#sp").hidden = true;
+  window._ok = j && j.ok ? j : null;
   $("#r").innerHTML = !j ? `<div class="res no"><div class="t">Ulanib bo'lmadi</div><p>Internetni tekshirib, qayta urinib ko'ring.</p></div>`
-    : j.ok ? `<div class="res ok"><div class="t">✓ Sertifikat haqiqiy</div><dl><dt>Egasi</dt><dd>${esc(j.ism)}</dd><dt>Kurs</dt><dd>${esc(j.kurs)}</dd><dt>Sana</dt><dd>${esc(j.sana)}</dd><dt>Raqam</dt><dd style="font-family:'JetBrains Mono',monospace">${esc(j.id)}</dd></dl></div>`
+    : j.ok ? `<div class="res ok"><div class="t">✓ Sertifikat haqiqiy</div><dl><dt>Egasi</dt><dd>${esc(j.ism)}</dd><dt>Kurs</dt><dd>${esc(j.kurs)}</dd><dt>Sana</dt><dd>${esc(j.sana)}</dd><dt>Raqam</dt><dd style="font-family:'JetBrains Mono',monospace">${esc(j.id)}</dd></dl><button type="button" id="dl" data-c="${esc(JSON.stringify({ id: j.id, ism: j.ism, kurs: j.kurs, sana: j.sana }))}">PDF yuklab olish (A4)</button></div>`
     : `<div class="res no"><div class="t">✕ Topilmadi</div><p>Bu raqamli sertifikat Xusniddin Tech tomonidan berilmagan yoki raqam noto'g'ri yozilgan.</p></div>`;
 }
+async function dl(b) {
+  const c = JSON.parse(b.dataset.c), t = b.textContent; b.disabled = true; b.textContent = "Tayyorlanmoqda…";
+  try { await XTCert.download(c); } catch (e) { b.textContent = "Yuklab bo'lmadi, qayta urinib ko'ring"; b.disabled = false; return; }
+  b.disabled = false; b.textContent = t;
+}
+document.addEventListener("click", e => { const b = e.target.closest("#dl"); if (b) dl(b); });
 $("#f").onsubmit = e => { e.preventDefault(); history.replaceState(null, "", "?id=" + encodeURIComponent($("#id").value.trim().toUpperCase())); check($("#id").value); };
-const q = new URLSearchParams(location.search).get("id"); if (q) { $("#id").value = q; check(q); }
+const P = new URLSearchParams(location.search), q = P.get("id");
+if (q) { $("#id").value = q; check(q).then(() => { if (P.get("pdf") && $("#dl")) dl($("#dl")); }); }
 </script>
 </body>
 </html>

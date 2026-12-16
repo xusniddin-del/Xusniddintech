@@ -114,7 +114,7 @@
   }
   const G1 = ["dash", "daromad", "arizalar", "tolovlar", "users", "vazifalar"], MENT = ["vazifalar", "kurslar", "efirlar", "ayollar"];
   const NAVU = () => A.rol === "mentor" ? NAV.filter(n => MENT.indexOf(n[0]) >= 0) : A.rol === "owner" ? NAV.concat([["adminlar", "Adminlar", IC.users]]) : NAV;
-  const NEED = "12.17-0";
+  const NEED = "12.18-0";
   async function load() { A = await call("adm"); }
   const reload = async () => { await load(); shell(); route(); };
 

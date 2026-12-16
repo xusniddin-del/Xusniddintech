@@ -118,7 +118,7 @@ function botName() {
 }
 
 /* ---------------- KIRISH NUQTALARI ---------------- */
-const VER = "12.17-0"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
+const VER = "12.18-0"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
 function doGet() { return out({ ok: true, bot: botName(), ver: VER }); }
 function doPost(e) {
   let d = {};
@@ -724,9 +724,11 @@ function sertCheck(u, darsId) {
   return c;
 }
 function sertSend(c) {
-  const r = UrlFetchApp.fetch("https://api.telegram.org/bot" + prop("BOT_TOKEN") + "/sendDocument", { method: "post", muteHttpExceptions: true,
-    payload: { chat_id: String(c.tg_id), parse_mode: "HTML", caption: "🎓 <b>Tabriklaymiz, " + esc(String(c.ism).split(" ")[0]) + "!</b>\n«" + esc(c.kurs) + "» kursini to'liq tugatdingiz.\nSertifikat № " + c.id, document: sertPdf(c) } });
-  return r.getResponseCode() === 200;
+  const site = (prop("SAYT") || "https://xusniddintech.uz").replace(/\/$/, "");
+  const r = tg("sendMessage", { chat_id: String(c.tg_id), parse_mode: "HTML", disable_web_page_preview: true,
+    text: "🎓 <b>Tabriklaymiz, " + esc(String(c.ism).split(" ")[0]) + "!</b>\n«" + esc(c.kurs) + "» kursini to'liq tugatdingiz.\nSertifikat № " + c.id + "\n\nPDF (A4) yuklab olish uchun tugmani bosing 👇",
+    reply_markup: { inline_keyboard: [[{ text: "📄 Sertifikatni yuklab olish", url: site + "/sertifikat/?id=" + c.id + "&pdf=1" }]] } });
+  return !!(r && r.ok);
 }
 /* Sertifikat: Google Slides orqali. Fon, rasm va logotiplar saytda: img/sert-bg.jpg (1800×1013), keyin PDF. Koordinatalar 720×405 pt sahifada. */
 function sertImg(url) { try { return UrlFetchApp.fetch(url).getBlob(); } catch (x) { console.error("rasm", url, x); return null; } }

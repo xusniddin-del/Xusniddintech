@@ -225,11 +225,7 @@
     m.onclick = e => { if (e.target === m || e.target.closest("[data-x]")) m.remove(); };
     document.body.append(m); m.querySelector("[data-sd]").onclick = e => sertDl(e.currentTarget);
   }
-  async function sertDl(b) {
-    b.disabled = true; const t = b.textContent; b.textContent = "Tayyorlanmoqda…";
-    try { const r = await call("sert", { id: b.dataset.sd }); if (!r.ok) throw 0; const a = document.createElement("a"); a.href = r.pdf; a.download = r.name; document.body.append(a); a.click(); a.remove(); } catch (e) { toast("Yuklab bo'lmadi, botdagi faylni oching"); }
-    b.disabled = false; b.textContent = t;
-  }
+  function sertDl(b) { window.open("/sertifikat/?id=" + encodeURIComponent(b.dataset.sd) + "&pdf=1", "_blank"); }
 
   function vazifalar(V) {
     const L = allL(), T = D.topshiriqlar.slice().sort((a, b) => new Date(b.sana) - new Date(a.sana));
