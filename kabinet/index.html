@@ -57,6 +57,20 @@
 .ls svg{width:16px;height:16px;color:var(--mut)}
 .ls.cur{border-color:var(--or);box-shadow:0 0 0 3px var(--orsoft)}
 .player{display:grid;grid-template-columns:1fr 330px;gap:22px;align-items:start}
+/* jonli efir */
+.efw{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+.efc{display:flex;flex-direction:column;height:min(620px,72vh);padding:0;overflow:hidden}
+.efc .hd{padding:14px 16px;border-bottom:1px solid var(--line);font-weight:700}
+.efm{flex:1;overflow:auto;padding:12px 16px;display:grid;gap:10px;align-content:start}
+.efm div{font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}
+.efm .ad b{color:var(--or)}
+.efi{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.efi input{flex:1;min-width:0}
+.live-bn{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 20px;border-radius:18px;background:linear-gradient(135deg,var(--or2),var(--or));color:#fff;margin-bottom:18px}
+.live-bn b{font-size:17px}.live-bn .btn{margin-left:auto;background:#fff;color:var(--orink)}
+.live-bn i{width:10px;height:10px;border-radius:50%;background:#fff;animation:lp 1.2s infinite}
+@keyframes lp{50%{opacity:.25}}
+@media(max-width:900px){.efw{grid-template-columns:1fr}.efc{height:420px}}
 .vid{position:relative;aspect-ratio:16/9;border-radius:20px;overflow:hidden;background:#0b0b0b}
 .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .vid .no{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:#a8a6a2}
@@ -114,11 +128,13 @@
   const { call, esc, som, date, day, $, toast } = XT;
   const root = document.getElementById("root");
   let D = null, tick = null;
-  const TITLES = { bugun: "Bugun", darslar: "Darslar", vazifalar: "Vazifalar", efirlar: "Efirlar", obuna: "AI Klub", profil: "Profil" };
+  const TITLES = { bugun: "Bugun", darslar: "Darslar", vazifalar: "Vazifalar", efirlar: "Efirlar", efir: "Jonli efir", obuna: "AI Klub", profil: "Profil" };
   const OYLAR = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
   const HAFTA = ["Yakshanba", "Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba"];
   const uzD = d => { const x = new Date(d); return HAFTA[x.getDay()] + ", " + x.getDate() + "-" + OYLAR[x.getMonth()] + " · " + String(x.getHours()).padStart(2, "0") + ":" + String(x.getMinutes()).padStart(2, "0"); };
   const ef1 = () => D.efirlar.filter(e => e.sana && new Date(e.sana) > new Date()).sort((a, b) => new Date(a.sana) - new Date(b.sana))[0];
+  const live1 = () => D.efirlar.find(e => e.holat === "jonli" && e.jonli);
+  const liveBn = () => { const e = live1(); return e ? `<div class="live-bn"><i></i><div><b>Efir jonli</b><div>${esc(e.nom)}</div></div><a class="btn" href="#efir-${esc(e.id)}">Efirga kirish</a></div>` : ""; };
   const bot = q => "https://t.me/" + esc(D.bot) + (q ? "?start=" + q : "");
 
   async function boot() {
@@ -152,11 +168,51 @@
     if (v === "admin") return location.href = "../admin/" + location.search;
     if (v === "chiqish") { try { await call("logout"); } catch (e) {} XT.setToken(""); location.hash = ""; return location.reload(); }
     clearInterval(tick);
-    XT.mark(v === "dars" ? "darslar" : v);
+    XT.mark(v === "dars" ? "darslar" : v === "efir" ? "efirlar" : v);
     const V = $("#v");
     $("#ttl").textContent = TITLES[v] || "Dars";
     scrollTo(0, 0);
-    ({ bugun, darslar, vazifalar, efirlar, obuna, profil }[v] || (v === "dars" ? x => dars(x, h.slice(5)) : bugun))(V);
+    ({ bugun, darslar, vazifalar, efirlar, obuna, profil }[v] || (v === "dars" ? x => dars(x, h.slice(5)) : v === "efir" ? x => efirKor(x, h.slice(5)) : bugun))(V);
+  }
+
+
+  function efirKor(V, id) {
+    const e0 = D.efirlar.find(x => x.id === id) || { nom: "Jonli efir" };
+    V.innerHTML = `<div class="efw"><div style="display:grid;gap:14px"><div class="vid" id="evd"><div class="no"><div>${IC.live}<p style="margin-top:10px">Yuklanmoqda…</p></div></div></div>
+      <div class="row"><div><span class="chip" id="est">…</span><h2 style="font-size:26px;margin-top:8px;font-weight:700">${esc(e0.nom)}</h2><p class="mut" id="eds" style="margin-top:4px"></p></div><span class="mut sp" id="esn"></span></div></div>
+      <div class="card efc"><div class="hd">Chat va savollar</div><div class="efm" id="efm"></div><div class="efi"><input id="efx" maxlength="300" placeholder="Savolingizni yozing"><button class="btn p" id="efs">Yuborish</button></div></div></div>`;
+    let since = 0, mode = "", seen = {};
+    const draw = r => {
+      const e = r.e, m = e.holat === "jonli" ? "live" : e.holat === "tugadi" ? "end" : "wait";
+      const key = m + (e.jonli || "") + (e.yozuv || "");
+      if (key !== mode) {
+        mode = key;
+        $("#evd").innerHTML = m === "live" ? `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(e.jonli)}?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="${esc(e.nom)}" allow="autoplay; accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>`
+          : m === "end" && e.yozuv ? `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(e.yozuv)}?rel=0&modestbranding=1" title="${esc(e.nom)}" allowfullscreen></iframe>`
+          : `<div class="no"><div>${IC.cal}<p style="margin-top:10px;font-size:18px;color:#fff">${m === "end" ? "Efir tugadi. Yozuv tez orada shu yerda bo'ladi." : "Efir hali boshlanmagan"}</p>${m === "wait" && e.sana ? `<p style="margin-top:6px">${esc(uzD(e.sana))} da boshlanadi. Sahifa o'zi ochiladi.</p>` : ""}</div></div>`;
+        const st = $("#est"); st.className = "chip " + (m === "live" ? "or" : m === "end" ? "g" : "o"); st.innerHTML = m === "live" ? IC.live + "JONLI" : m === "end" ? "Tugadi" : "Kutilmoqda";
+        $("#eds").textContent = e.tavsif || "";
+      }
+      $("#esn").textContent = m === "live" && r.soni ? r.soni + " kishi ko'ryapti" : "";
+      const box = $("#efm"), low = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+      (r.chat || []).forEach(x => { since = Math.max(since, x.ts); if (seen[x.i]) return; seen[x.i] = 1; const d = document.createElement("div"); if (x.a) d.className = "ad"; d.innerHTML = `<b>${esc(x.n)}${x.a ? " · ustoz" : ""}:</b> ${esc(x.t)}`; box.append(d); });
+      if (low) box.scrollTop = box.scrollHeight;
+    };
+    const poll = async () => {
+      if (location.hash !== "#efir-" + id) return;
+      let r; try { r = await call("efirPing", { id, since }); } catch (x) { return; }
+      if (location.hash !== "#efir-" + id) return;
+      if (!r || !r.ok) { clearInterval(tick); $("#evd").innerHTML = `<div class="no"><div><p style="font-size:18px;color:#fff">${esc((r && r.err) || "Efirni ochib bo'lmadi")}</p>${r && r.yopiq ? `<a class="btn p" href="#obuna">AI Klubga kirish</a>` : ""}</div></div>`; return; }
+      draw(r);
+    };
+    const send = async () => {
+      const i = $("#efx"), t = i.value.trim(); if (!t) return; i.value = "";
+      const r = await call("efirYoz", { id, matn: t }).catch(() => null);
+      if (!r || !r.ok) { toast((r && r.err) || "Yuborilmadi"); i.value = t; return; }
+      poll();
+    };
+    $("#efs").onclick = send; $("#efx").onkeydown = ev => { if (ev.key === "Enter") send(); };
+    tick = setInterval(poll, 6000); poll();
   }
 
   function bugun(V) {
@@ -164,7 +220,7 @@
     const k = nx ? nx.kurs : D.kurslar[0];
     const steps = [[1, "Telegram akkaunt ulandi"], [!!D.user.telefon, "Telefon raqam ulandi", `<a class="btn g sm" href="${bot()}" target="_blank" rel="noopener">Botda ulash</a>`], [done.length > 0, "Birinchi darsni tugatish", `<a class="btn g sm" href="#dars-${esc((nx || open[0] || L[0] || {}).id || "")}">Ochish</a>`]];
     const sd = steps.filter(s => s[0]).length;
-    V.innerHTML = `
+    V.innerHTML = liveBn() + `
       <div class="hello"><h2>Xush kelibsiz, ${esc(D.user.ism.split(" ")[0])}. ${IC.okc}<span class="it">${done.length ? "Davom etamiz." : "Boshlaymiz."}</span></h2><p>AI bilan o'rganishni shu yerdan boshlaysiz — keyingi qadamlar quyida.</p></div>
       ${k ? `<div class="feat">${cover(k, nx ? (nx.kurs.darslar.indexOf(nx.kurs.darslar.find(d => d.id === nx.id)) + 1) + "-DARS" : "KURS")}<div style="position:relative;z-index:1">
         <span class="chip g">${IC.gift}${nx ? done.length + " / " + open.length + " dars tugatildi" : open.length ? "Hammasi tugatildi" : "Birinchi dars bepul"}</span>
@@ -235,14 +291,14 @@
 
   function efirlar(V) {
     const now = new Date(), e = ef1(), past = D.efirlar.filter(x => !x.sana || new Date(x.sana) <= now);
-    V.innerHTML = `${e ? `<div class="hero"><div class="l"><div class="pl2"><span>${IC.crown.replace("<svg", '<svg style="width:14px;height:14px;color:var(--or2)"')} AI KLUB</span><span><i></i>Jonli efir</span></div>
+    V.innerHTML = liveBn() + `${e ? `<div class="hero"><div class="l"><div class="pl2"><span>${IC.crown.replace("<svg", '<svg style="width:14px;height:14px;color:var(--or2)"')} AI KLUB</span><span><i></i>Jonli efir</span></div>
         <h2>${esc(e.nom)}</h2><img class="ph" src="../img/mentor-xusniddin.webp" alt="" onerror="this.remove()">
         <div class="ft"><b>${esc(new Date(e.sana).getDate() + "-" + OYLAR[new Date(e.sana).getMonth()] + " · " + uzD(e.sana).split(" · ")[1])}</b><span>Klub a'zolariga bepul</span></div></div>
       <div class="r"><div class="row" style="gap:8px"><span class="mut">Keyingi efir</span><span class="chip b">${IC.live}Onlayn</span>${e.havola ? `<span class="chip bs">Havola tayyor</span>` : ""}</div>
         <h3>${esc(e.nom)}</h3>
         <div class="meta"><div>${IC.cal}${esc(uzD(e.sana))}</div><div>${IC.pin}${esc(e.tavsif || "Onlayn")}</div></div>
         <div class="row" style="margin-top:14px;align-items:flex-end"><div class="cd" id="cd"></div>
-          <span class="sp">${e.havola && D.access.klub ? `<a class="btn p" href="${esc(e.havola)}" target="_blank" rel="noopener">Efirga qo'shilish</a>` : D.access.klub ? `<span class="chip g">${IC.okc}Siz ro'yxatdasiz</span>` : `<a class="btn p" href="#obuna">Joy band qilish</a>`}</span></div></div></div>`
+          <span class="sp">${e.ruxsat ? `<a class="btn p" href="#efir-${esc(e.id)}">Efir sahifasi</a>` : D.access.klub ? `<span class="chip g">${IC.okc}Siz ro'yxatdasiz</span>` : `<a class="btn p" href="#obuna">Joy band qilish</a>`}</span></div></div></div>`
       : empty(IC.cal, "Yangi efir hali e'lon qilinmagan", "E'lon qilinishi bilan shu yerda va botda chiqadi.")}
       <h3 class="sec">O'tgan efirlar yozuvi</h3>
       ${past.length ? `<div class="grid3">${past.map(x => `<div class="pcard"><div class="vid">${x.youtube && D.access.klub ? `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(x.youtube)}?rel=0" title="${esc(x.nom)}" allowfullscreen loading="lazy"></iframe>` : `<div class="no" style="background:radial-gradient(70% 80% at 30% 20%,rgba(255,106,46,.45),transparent 60%),#121212">${IC.play.replace("<svg", '<svg style="width:48px;height:48px;color:#fff"')}</div>`}</div><div class="bd"><div class="row" style="gap:8px"><span class="chip b">${IC.live}Onlayn</span><span class="mut" style="font-size:13px">${esc(day(x.sana))}</span></div><b>${esc(x.nom)}</b>${x.youtube && !D.access.klub ? `<div class="row"><span class="mut" style="font-size:13px">Yozuv klub a'zolari uchun</span><a class="btn g sm sp" href="#obuna">Ochish</a></div>` : ""}</div></div>`).join("")}</div>` : empty(IC.play, "Hali efirlar bo'lmagan", "Birinchi efirdan keyin yozuvi shu yerda turadi.")}`;

@@ -114,7 +114,7 @@
   }
   const G1 = ["dash", "daromad", "arizalar", "tolovlar", "users", "vazifalar"], MENT = ["vazifalar", "kurslar", "efirlar", "ayollar"];
   const NAVU = () => A.rol === "mentor" ? NAV.filter(n => MENT.indexOf(n[0]) >= 0) : A.rol === "owner" ? NAV.concat([["adminlar", "Adminlar", IC.users]]) : NAV;
-  const NEED = "12.18-0";
+  const NEED = "12.19-0";
   async function load() { A = await call("adm"); }
   const reload = async () => { await load(); shell(); route(); };
 
@@ -251,10 +251,56 @@
 
   function efirlar(V) {
     const E = A.efirlar.slice().sort((a, b) => new Date(b.sana) - new Date(a.sana));
-    V.innerHTML = `<div class="row"><p class="mut">Efir havolasi va yozuvi faqat klub a'zolariga ko'rinadi.</p><button class="btn p sm sp" id="ne">+ Efir</button></div>` + (E.length ? `<div class="card tw"><table class="stack"><thead><tr><th>Mavzu</th><th>Sana</th><th>Yozuv</th><th></th></tr></thead><tbody>${E.map(e => `<tr><td data-l="Mavzu"><b>${esc(e.nom)}</b></td><td data-l="Sana" style="white-space:nowrap">${esc(date(e.sana))}</td><td data-l="Yozuv">${e.youtube ? '<span class="chip g">bor</span>' : '<span class="mut">—</span>'}</td><td><button class="btn g sm" data-e="${esc(e.id)}">✎</button></td></tr>`).join("")}</tbody></table></div>` : `<div class="card empty">Efir qo'shilmagan</div>`);
+    V.innerHTML = `<div class="row"><p class="mut">Efir havolasi va yozuvi faqat klub a'zolariga ko'rinadi.</p><button class="btn p sm sp" id="ne">+ Efir</button></div>` + (E.length ? `<div class="card tw"><table class="stack"><thead><tr><th>Mavzu</th><th>Sana</th><th>Holat</th><th>Yozuv</th><th></th></tr></thead><tbody>${E.map(e => `<tr><td data-l="Mavzu"><b>${esc(e.nom)}</b></td><td data-l="Sana" style="white-space:nowrap">${esc(date(e.sana))}</td><td data-l="Holat">${e.holat === "jonli" ? '<span class="chip or">JONLI</span>' : e.holat === "tugadi" ? '<span class="chip g">tugadi</span>' : '<span class="mut">—</span>'}</td><td data-l="Yozuv">${e.youtube ? '<span class="chip g">bor</span>' : '<span class="mut">—</span>'}</td><td style="white-space:nowrap"><button class="btn p sm" data-b="${esc(e.id)}">Efirni boshqarish</button> <button class="btn g sm" data-e="${esc(e.id)}">✎</button></td></tr>`).join("")}</tbody></table></div>` : `<div class="card empty">Efir qo'shilmagan</div>`);
     $("#ne").onclick = () => editE({});
     V.querySelectorAll("[data-e]").forEach(b => b.onclick = () => editE(A.efirlar.find(e => e.id === b.dataset.e)));
+    V.querySelectorAll("[data-b]").forEach(b => b.onclick = () => efirBosh(A.efirlar.find(e => e.id === b.dataset.b)));
   }
+
+  /* jonli efirni boshqarish paneli */
+  function efirBosh(e) {
+    let seen = {}, since = 0, last = null, closed = false;
+    const m = modal(`<div class="row"><div><b>${esc(e.nom)}</b><div class="row" style="margin-top:6px"><span class="chip" id="bst">…</span><span class="mut" id="bsn"></span></div></div><button class="btn g sm sp" data-x>Yopish</button></div>
+      <div id="bct" style="display:grid;gap:10px;margin:14px 0"></div>
+      <div class="row" style="margin-top:6px"><b>Chat va savollar</b><span class="mut" style="font-size:13px">belgilang: javob berildi</span></div>
+      <div id="bq" style="max-height:280px;overflow:auto;display:grid;gap:6px;margin:8px 0;padding:10px;border-radius:12px;background:var(--wrap)"></div>
+      <div class="row"><input id="bx" maxlength="300" placeholder="Chatga javob yozing" style="flex:1"><button class="btn p" id="bs">Yuborish</button></div>
+      <div id="bdv" style="margin-top:14px"></div>`);
+    m.querySelector(".box").style.maxWidth = "640px";
+    const ctl = r => {
+      const live = r.holat === "jonli", box = $("#bct", m), key = r.holat + "|" + r.jonli;
+      $("#bst", m).className = "chip " + (live ? "or" : r.holat === "tugadi" ? "g" : ""); $("#bst", m).textContent = live ? "JONLI" : r.holat === "tugadi" ? "Tugadi" : "Boshlanmagan";
+      $("#bsn", m).textContent = live ? r.soni + " kishi ko'ryapti" : "";
+      if (key === last) return; last = key;
+      box.innerHTML = live ? `<div class="row"><span class="mut">YouTube: ${esc(r.jonli)}</span><button class="btn bad sp" id="bend">Efirni tugatish</button></div>`
+        : `<p class="mut" style="font-size:13.5px">1) YouTube Studio'da efirni yarating (kirish: "Ochiq havola" yoki "Yopiq").<br>2) Havolani shu yerga qo'ying.<br>3) YouTube'da "Jonli efirga chiqish" ni bosing, keyin bu yerda "Efirni ochish".</p>
+          <label>YouTube efir havolasi<input id="byt" value="${r.jonli ? "https://youtube.com/live/" + esc(r.jonli) : ""}" placeholder="https://youtube.com/live/…"></label>
+          <label style="flex-direction:row;display:flex;align-items:center;gap:10px"><input type="checkbox" id="bnt" style="width:20px;min-height:20px" checked>O'quvchilarga botda xabar yuborish</label>
+          <button class="btn p" id="bgo" style="width:max-content">Efirni ochish</button>`;
+      const go = $("#bgo", m), en = $("#bend", m);
+      if (go) go.onclick = async () => { go.disabled = true; const x = await call("efirHolat", { id: e.id, holat: "jonli", jonli: $("#byt", m).value.trim(), xabar: $("#bnt", m).checked }); go.disabled = false; if (!x.ok) return toast(x.err || "Xatolik"); toast(x.xabar ? "Efir ochildi · " + x.xabar + " kishiga xabar ketdi" : "Efir ochildi"); last = null; reload2(); poll(); };
+      if (en) en.onclick = async () => { if (!en.dataset.s) { en.dataset.s = 1; en.textContent = "Aniqmi?"; return; } const x = await call("efirHolat", { id: e.id, holat: "tugadi" }); if (!x.ok) return toast(x.err || "Xatolik"); toast("Efir tugadi"); last = null; reload2(); poll(); };
+    };
+    const csv = r => { const t = "\ufeffIsm,Telegram ID,Kirgan vaqti\n" + r.davomat.map(x => [x.ism, x.tg_id, x.sana ? date(x.sana) : ""].map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\n"); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], { type: "text/csv;charset=utf-8" })); a.download = "davomat-" + e.id + ".csv"; a.click(); };
+    const chat = r => {
+      const box = $("#bq", m), low = box.scrollHeight - box.scrollTop - box.clientHeight < 60, done = {}; r.savollar.forEach(q => done[q.id] = q.javob);
+      r.chat.forEach(x => { since = Math.max(since, x.ts); if (seen[x.i]) { return; } seen[x.i] = 1; const d = document.createElement("label"); d.style.cssText = "display:flex;gap:8px;align-items:flex-start;font-size:14px;font-weight:400;overflow-wrap:anywhere"; d.innerHTML = (x.a ? "" : `<input type="checkbox" data-q="${esc(x.i)}" style="width:18px;min-height:18px;margin-top:2px;flex:none" ${done[x.i] ? "checked" : ""}>`) + `<span><b${x.a ? ' style="color:var(--or)"' : ""}>${esc(x.n)}${x.a ? " · siz" : ""}:</b> ${esc(x.t)}</span>`; const c = d.querySelector("input"); if (c) c.onchange = () => call("efirBelgi", { id: x.i, javob: c.checked }); box.append(d); });
+      if (low) box.scrollTop = box.scrollHeight;
+      const dv = $("#bdv", m);
+      if (r.holat === "tugadi") { dv.innerHTML = `<div class="row"><span class="chip g">Davomat: ${r.davomat.length} kishi${r.royxat ? " / ro'yxatda " + r.royxat : ""}</span><button class="btn g sm sp" id="bcsv">Davomatni yuklab olish (Excel)</button></div><p class="mut" style="font-size:13px;margin-top:8px">Yozuv avtomatik "Yozuv" ustuniga qo'shildi — kabinetda "O'tgan efirlar"da chiqadi.</p>`; $("#bcsv", m).onclick = () => csv(r); }
+      else dv.innerHTML = "";
+    };
+    const reload2 = () => reload().catch(() => {});
+    const poll = async () => {
+      if (closed || !document.body.contains(m)) { closed = true; clearInterval(T); return; }
+      const r = await call("efirAdm", { id: e.id }).catch(() => null); if (!r || !r.ok) return;
+      ctl(r); chat(r);
+    };
+    $("#bs", m).onclick = async () => { const i = $("#bx", m), t = i.value.trim(); if (!t) return; i.value = ""; const r = await call("efirYoz", { id: e.id, matn: t }).catch(() => null); if (!r || !r.ok) { toast((r && r.err) || "Yuborilmadi"); i.value = t; return; } poll(); };
+    $("#bx", m).onkeydown = ev => { if (ev.key === "Enter") $("#bs", m).click(); };
+    const T = setInterval(poll, 5000); poll();
+  }
+
 
   function xabar(V) {
     V.innerHTML = `<div class="card pad" style="display:grid;gap:14px;max-width:680px"><b>Botdan xabar yuborish</b>

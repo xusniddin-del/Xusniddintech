@@ -66,7 +66,9 @@ const S = {
   Darslar: ["id", "kurs_id", "tartib", "nom", "youtube", "daqiqa", "vazifa", "bepul"],
   Progress: ["tg_id", "dars_id", "sana"],
   Topshiriqlar: ["id", "sana", "tg_id", "ism", "dars_id", "javob", "holat", "baho", "izoh"],
-  Efirlar: ["id", "nom", "sana", "havola", "youtube", "tavsif"],
+  Efirlar: ["id", "nom", "sana", "havola", "youtube", "tavsif", "jonli", "holat"],
+  EfirSavol: ["id", "efir_id", "sana", "tg_id", "ism", "matn", "javob", "tur"],
+  EfirDavomat: ["efir_id", "tg_id", "ism", "sana"],
   Promokodlar: ["id", "kod", "foiz", "limit", "ishlatildi", "tugash", "faol", "izoh"],
   Sertifikatlar: ["id", "sana", "tg_id", "ism", "kurs_id", "kurs"],
   KanalPost: ["id", "vaqt", "kanal", "tur", "matn", "rasm", "variantlar", "holat", "natija", "tugmalar", "pollId", "ovozlar"],
@@ -118,7 +120,7 @@ function botName() {
 }
 
 /* ---------------- KIRISH NUQTALARI ---------------- */
-const VER = "12.18-0"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
+const VER = "12.19-0"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
 function doGet() { return out({ ok: true, bot: botName(), ver: VER }); }
 function doPost(e) {
   let d = {};
@@ -245,7 +247,7 @@ function api(d) {
         })
       })),
       topshiriqlar: tops,
-      efirlar: ef.map(e => { const ok = acc.klub || (canSee(acc, "ayollar") && /ayollar/i.test(e.nom || "")); return Object.assign(e, { sana: e.sana ? new Date(e.sana).toISOString() : "", youtube: ok ? e.youtube : "", havola: ok ? e.havola : "" }); })
+      efirlar: ef.map(e => { const ok = acc.klub || (canSee(acc, "ayollar") && /ayollar/i.test(e.nom || "")); return Object.assign(e, { sana: e.sana ? new Date(e.sana).toISOString() : "", youtube: ok ? e.youtube : "", havola: ok ? e.havola : "", jonli: ok ? e.jonli : "", holat: e.holat || "", ruxsat: ok }); })
     };
   }
   if (a === "done") {
@@ -269,10 +271,14 @@ function api(d) {
   }
   if (a === "profile") { upd("Foydalanuvchilar", "id", u.id, { ism: clean(d.ism, 80) || u.ism }); return { ok: true }; }
 
+
+  /* ----- JONLI EFIR (sayt ichida: YouTube + chat) ----- */
+  if (a === "efirKir" || a === "efirPing" || a === "efirYoz") return efirUser(a, d, u);
+
   /* ----- ADMIN ----- */
   if (!u.admin) return { ok: false, err: "Ruxsat yo'q" };
   const gate = admGate(a, d, u); if (gate) return gate;
-  if (u.rol === "mentor" && ["adm", "grade"].indexOf(a) < 0 && !((a === "save" || a === "remove") && ["Kurslar", "Darslar", "Efirlar"].indexOf(d.sheet) >= 0)) return { ok: false, err: "Ruxsat yo'q" };
+  if (u.rol === "mentor" && ["adm", "grade", "efirAdm", "efirHolat", "efirBelgi"].indexOf(a) < 0 && !((a === "save" || a === "remove") && ["Kurslar", "Darslar", "Efirlar"].indexOf(d.sheet) >= 0)) return { ok: false, err: "Ruxsat yo'q" };
   if (/^sms[A-Z]/.test(a)) return smsAdmin(a, d);
   if (a === "adminQosh" || a === "adminOchir") return adminBosh(a, d, u);
 
@@ -285,6 +291,24 @@ function api(d) {
     return { ok: true, arizalar: R("Arizalar"), users: R("Foydalanuvchilar"), obunalar: R("Obunalar"), tolovlar: R("Tolovlar"), kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), efirRoyxat: R("EfirRoyxat"), progress: R("Progress"), promokodlar: R("Promokodlar"), sertifikatlar: R("Sertifikatlar"), masterklass: R("Masterklass"), mkRoyxat: R("MKRoyxat"), ayollar: R("Ayollar").map(x => Object.assign(x, { parol: "" })), ayolMax: AYOL_MAX, rol: u.rol, adminlar: u.rol === "owner" ? adminRows().concat([{ id: "_s", tg_id: SALOMAT, ism: "Salomatxon", rol: "admin", doimiy: true }]) : [], roller: ROLLAR, tariflar: TARIFLAR, tezcheck: tcOn(), bot: botName(), ver: VER,
       avto: { promo: sotuvKod(), n1: Number(prop("SOTUV_N1") || 0), n2: Number(prop("SOTUV_N2") || 0), yoqilgan: ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === "sotuv") } };
   }
+  if (a === "efirAdm") {
+    const id = clean(d.id, 30), e = rows("Efirlar").find(x => String(x.id) === id); if (!e) return { ok: false, err: "Efir topilmadi" };
+    efHb(id, u);
+    return { ok: true, holat: e.holat || "", jonli: e.jonli || "", soni: efCount(id), chat: efChat(id), savollar: rows("EfirSavol").filter(x => String(x.efir_id) === id && x.tur !== "a").map(x => ({ id: x.id, ism: x.ism, matn: x.matn, javob: x.javob === 1 || x.javob === "1", sana: x.sana ? new Date(x.sana).toISOString() : "" })), davomat: rows("EfirDavomat").filter(x => String(x.efir_id) === id).map(x => ({ tg_id: x.tg_id, ism: x.ism, sana: x.sana ? new Date(x.sana).toISOString() : "" })), royxat: rows("EfirRoyxat").filter(x => String(x.efir_id) === id).length };
+  }
+  if (a === "efirHolat") {
+    const id = clean(d.id, 30), e = rows("Efirlar").find(x => String(x.id) === id); if (!e) return { ok: false, err: "Efir topilmadi" };
+    CacheService.getScriptCache().remove("efs" + id);
+    if (d.holat === "jonli") {
+      const y = ytId(d.jonli || e.jonli || ""); if (!/^[\w-]{11}$/.test(y)) return { ok: false, err: "YouTube havolasi noto'g'ri" };
+      upd("Efirlar", "id", id, { jonli: y, holat: "jonli" });
+      let n = 0; if (d.xabar && String(e.holat) !== "jonli") { try { n = efXabar(Object.assign({}, e, { jonli: y })); } catch (x) { console.error(x); } }
+      return { ok: true, xabar: n };
+    }
+    upd("Efirlar", "id", id, e.jonli && !e.youtube ? { holat: "tugadi", youtube: e.jonli } : { holat: "tugadi" });
+    return { ok: true, davomat: rows("EfirDavomat").filter(x => String(x.efir_id) === id).length };
+  }
+  if (a === "efirBelgi") { const r = upd("EfirSavol", "id", clean(d.id, 20), { javob: d.javob ? 1 : "" }); return { ok: !!r }; }
   if (a === "sertCfg") return { ok: true, s: sigs().map(g => { let img = ""; if (g.file) { try { const b = DriveApp.getFileById(g.file).getBlob(); img = "data:" + b.getContentType() + ";base64," + Utilities.base64Encode(b.getBytes()); } catch (e) {} } return { n: g.n, ism: g.ism, rol: g.rol, img: img }; }) };
   if (a === "sertSave") {
     const n = d.n === 2 ? 2 : 1;
@@ -366,6 +390,58 @@ function api(d) {
   }
   return { ok: false, err: "Noma'lum amal" };
 }
+
+/* ================= JONLI EFIR ================= */
+function efOk(u, nom) { const acc = access(u.id); return !!(acc.klub || (canSee(acc, "ayollar") && /ayollar/i.test(nom || ""))); }
+function efState(id) {
+  const C = CacheService.getScriptCache(), c = C.get("efs" + id); if (c) return JSON.parse(c);
+  const e = rows("Efirlar").find(x => String(x.id) === String(id)); if (!e) return null;
+  const st = { id: e.id, nom: e.nom, sana: e.sana ? new Date(e.sana).toISOString() : "", tavsif: e.tavsif || "", holat: e.holat || "", jonli: e.jonli || "", yozuv: e.youtube || "" };
+  C.put("efs" + id, JSON.stringify(st), 15); return st;
+}
+function efHb(id, u) {
+  const C = CacheService.getScriptCache(), k = "evw" + id, t = Date.now(), L = LockService.getScriptLock();
+  if (!L.tryLock(800)) return;
+  try { let m = {}; try { m = JSON.parse(C.get(k) || "{}"); } catch (x) {} m[u.id] = t; Object.keys(m).forEach(x => { if (t - m[x] > 40000) delete m[x]; }); C.put(k, JSON.stringify(m), 300); } finally { L.releaseLock(); }
+}
+function efCount(id) {
+  let m = {}; try { m = JSON.parse(CacheService.getScriptCache().get("evw" + id) || "{}"); } catch (x) {}
+  const t = Date.now(); return Object.keys(m).filter(x => t - m[x] <= 40000).length;
+}
+function efChat(id) {
+  const C = CacheService.getScriptCache(), c = C.get("efc" + id); if (c) return JSON.parse(c);
+  const l = rows("EfirSavol").filter(x => String(x.efir_id) === String(id)).slice(-40).map(x => ({ i: x.id, n: x.ism, t: x.matn, a: x.tur === "a" ? 1 : 0, ts: x.sana ? new Date(x.sana).getTime() : 0 }));
+  C.put("efc" + id, JSON.stringify(l), 21600); return l;
+}
+function efirUser(a, d, u) {
+  const C = CacheService.getScriptCache(), id = clean(d.id, 30), st = efState(id); if (!st) return { ok: false, err: "Efir topilmadi" };
+  const kk = "efk" + id + "_" + u.id;
+  if (!C.get(kk)) { if (!efOk(u, st.nom)) return { ok: false, yopiq: true, err: "Efir AI Klub a'zolari uchun" }; C.put(kk, "1", 600); }
+  if (a === "efirYoz") {
+    const t = clean(d.matn, 300); if (!t) return { ok: false };
+    if (C.get("efr" + u.id)) return { ok: false, err: "Biroz kuting" }; C.put("efr" + u.id, "1", 3);
+    const m = { i: uid("q"), n: u.ism || "Ishtirokchi", t: t, a: u.admin ? 1 : 0, ts: Date.now() };
+    add("EfirSavol", { id: m.i, efir_id: id, sana: NOW(), tg_id: u.id, ism: m.n, matn: t, javob: "", tur: m.a ? "a" : "s" });
+    const L = LockService.getScriptLock(); if (L.tryLock(1500)) { try { const l = efChat(id); l.push(m); C.put("efc" + id, JSON.stringify(l.slice(-40)), 21600); } finally { L.releaseLock(); } }
+    return { ok: true };
+  }
+  if (st.holat === "jonli") {
+    efHb(id, u);
+    const ak = "efa" + id + "_" + u.id;
+    if (!u.admin && !C.get(ak)) { if (!rows("EfirDavomat").some(r => String(r.efir_id) === id && String(r.tg_id) === String(u.id))) add("EfirDavomat", { efir_id: id, tg_id: u.id, ism: u.ism || "", sana: NOW() }); C.put(ak, "1", 21600); }
+  }
+  const since = Number(d.since) || 0;
+  return { ok: true, e: st, soni: st.holat === "jonli" ? efCount(id) : 0, chat: efChat(id).filter(x => x.ts > since) };
+}
+function efXabar(e) {
+  const site = (prop("SAYT") || "https://xusniddintech.uz").replace(/\/$/, ""), ids = {};
+  if (/ayollar/i.test(e.nom || "")) rows("Ayollar").forEach(r => { if (r.tg_id) ids[String(r.tg_id)] = 1; });
+  else rows("Obunalar").filter(o => o.tur === "klub" && new Date(o.tugash) >= NOW()).forEach(o => ids[String(o.tg_id)] = 1);
+  const ks = Object.keys(ids);
+  ks.forEach(x => { try { send(x, "🔴 <b>Efir boshlandi!</b>\n" + esc(e.nom), { reply_markup: { inline_keyboard: [[{ text: "▶️ Efirga kirish", url: site + "/kabinet/#efir-" + e.id }]] } }); } catch (z) {} });
+  return ks.length;
+}
+
 function ytId(v) { const m = String(v).match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/); return m ? m[1] : String(v).trim().slice(0, 11); }
 
 function payDecide(id, ok, by) {
