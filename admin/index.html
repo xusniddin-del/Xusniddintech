@@ -112,7 +112,9 @@
       $("#gb").disabled = false; $("#ge").textContent = r.err || "Xato"; $("#g1").select();
     };
   }
-  const NEED = "12.15-1";
+  const G1 = ["dash", "daromad", "arizalar", "tolovlar", "users", "vazifalar"], MENT = ["vazifalar", "kurslar", "efirlar", "ayollar"];
+  const NAVU = () => A.rol === "mentor" ? NAV.filter(n => MENT.indexOf(n[0]) >= 0) : A.rol === "owner" ? NAV.concat([["adminlar", "Adminlar", IC.users]]) : NAV;
+  const NEED = "12.16-0";
   async function load() { A = await call("adm"); }
   const reload = async () => { await load(); shell(); route(); };
 
@@ -122,9 +124,9 @@
     XT.shell(root, {
       user: ME.user, role: "Admin",
       groups: [
-        { h: "Boshqaruv", items: NAV.slice(0, 6).map(([k, t, i]) => [k, t, i, cnt[k] ? `<span class="n">${cnt[k]}</span>` : ""]) },
-        { h: "Kontent va avtomatika", items: NAV.slice(6).map(([k, t, i]) => [k, t, i]).concat([["kabinet", "O'quvchi kabineti", IC.user]]) }
-      ],
+        { h: "Boshqaruv", items: NAVU().filter(n => G1.indexOf(n[0]) >= 0).map(([k, t, i]) => [k, t, i, cnt[k] ? `<span class="n">${cnt[k]}</span>` : ""]) },
+        { h: "Kontent va avtomatika", items: NAVU().filter(n => G1.indexOf(n[0]) < 0).map(([k, t, i]) => [k, t, i]).concat([["kabinet", "O'quvchi kabineti", IC.user]]) }
+      ].filter(g => g.items.length),
       right: `<button class="tb" id="rf">↻ Yangilash</button>`,
       menu: [["../kabinet/" + location.search, "O'quvchi kabineti", IC.user], ["#chiqish", "Hisobdan chiqish", IC.out]]
     });
@@ -133,12 +135,13 @@
   }
   addEventListener("hashchange", () => A && route());
   function route() {
-    const v = location.hash.slice(1) || "dash";
+    let v = location.hash.slice(1) || "dash";
+    if (A.rol === "mentor" && MENT.indexOf(v) < 0 && v !== "chiqish" && v !== "kabinet") v = "vazifalar";
     if (v === "kabinet") return location.href = "../kabinet/" + location.search;
     if (v === "chiqish") { call("logout").catch(() => {}).finally(() => { XT.setToken(""); location.hash = ""; location.reload(); }); return; }
     XT.mark(v);
-    $("#ttl").textContent = (NAV.find(n => n[0] === v) || NAV[0])[1];
-    const V = $("#v"); ({ dash, daromad, arizalar, tolovlar, users, vazifalar, kurslar, efirlar, mk, ayollar, kanal, promo, sert, eslatma, xabar, sms }[v] || dash)(V);
+    $("#ttl").textContent = (NAVU().find(n => n[0] === v) || NAVU()[0])[1];
+    const V = $("#v"); ({ dash, daromad, arizalar, tolovlar, users, vazifalar, kurslar, efirlar, mk, ayollar, adminlar, kanal, promo, sert, eslatma, xabar, sms }[v] || dash)(V);
   }
   const uName = id => { const u = A.users.find(x => String(x.id) === String(id)); return u ? u.ism : id; };
   const tarif = id => (A.tariflar.find(t => t.id === id) || { nom: id }).nom;
@@ -473,6 +476,32 @@
       ${L.length ? `<div class="card"><div class="tw"><table class="stack"><thead><tr><th>Ism</th><th>Telefon</th><th>Shahar</th><th>Kasbi</th><th>Daraja</th><th>Holat</th><th>Sana</th></tr></thead><tbody>${L.map(r => `<tr><td data-l="Ism">${esc(r.ism)}</td><td data-l="Telefon">${esc(r.telefon)}</td><td data-l="Shahar">${esc(r.shahar || "—")}</td><td data-l="Kasbi">${esc(r.kasb || "—")}</td><td data-l="Daraja">${esc(r.daraja || "—")}</td><td data-l="Holat">${chip(r.holat)}</td><td data-l="Sana">${esc(date(r.sana))}</td></tr>`).join("")}</tbody></table></div></div>`
         : `<div class="card empty"><span class="ei">${IC.users}</span><h3>Hali yozilgan yo'q</h3><p>Odamlar ro'yxatdan o'tgach shu yerda ko'rinadi.</p></div>`}`;
     $("#xe").onclick = () => csv("ayollar", [["ism", "Ism"], ["telefon", "Telefon"], ["shahar", "Shahar"], ["kasb", "Kasbi"], ["kompyuter", "Kompyuter"], ["daraja", "Daraja"], ["holat", "Holat"], [r => date(r.sana), "Sana"]], L);
+  }
+
+  /* ---------- Adminlar (faqat egasi) ---------- */
+  function adminlar(V) {
+    const L = A.adminlar || [], R = A.roller || { admin: "To'liq admin", mentor: "Mentor (vazifa va darslar)" };
+    V.innerHTML = `<div class="card pad" style="margin-bottom:16px"><b>Yangi admin qo'shish</b>
+      <p class="mut" style="font-size:13px;margin:6px 0 12px">Telegram ID ni odam @userinfobot dan oladi. U botga bir marta «Start» bosgan bo'lsa, unga xabar boradi.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+        <input id="an" placeholder="Ismi" maxlength="60"><input id="ai" inputmode="numeric" placeholder="Telegram ID (raqam)" maxlength="15">
+        <select id="ar"><option value="mentor">${esc(R.mentor)}</option><option value="admin">${esc(R.admin)}</option></select>
+        <button class="btn p" id="ab">Qo'shish</button></div>
+      <p class="mut" style="font-size:13px;margin-top:10px"><b>Mentor</b> — faqat vazifalar, darslar, efirlar va ayollar kursini ko'radi. <b>To'liq admin</b> — hamma narsa, shu jumladan to'lovlar va SMS.</p></div>
+      <div class="card"><div class="tw"><table class="stack"><thead><tr><th>Ism</th><th>Telegram ID</th><th>Rol</th><th></th></tr></thead><tbody>
+        <tr><td data-l="Ism">Siz (egasi)</td><td data-l="ID" style="font-family:var(--mono)">—</td><td data-l="Rol"><span class="chip g">Egasi</span></td><td></td></tr>
+        ${L.map(r => `<tr><td data-l="Ism">${esc(r.ism)}</td><td data-l="ID" style="font-family:var(--mono)">${esc(r.tg_id)}</td><td data-l="Rol"><span class="chip ${r.rol === "admin" ? "g" : ""}">${esc(R[r.rol] || r.rol)}</span>${r.doimiy ? ' <span class="mut" style="font-size:12px">doimiy</span>' : ""}</td><td>${r.doimiy ? "" : `<button class="btn bad sm" data-del="${esc(r.id)}">Olib tashlash</button>`}</td></tr>`).join("")}
+      </tbody></table></div></div>`;
+    $("#ab").onclick = async () => {
+      const b = $("#ab"); b.disabled = true;
+      const r = await call("adminQosh", { ism: $("#an").value, tg_id: $("#ai").value, rol: $("#ar").value }).catch(() => ({ err: "Internet xatosi" }));
+      if (!r.ok) { b.disabled = false; return toast(r.err || "Xatolik"); }
+      toast(r.botda ? "Qo'shildi, xabar yuborildi ✓" : "Qo'shildi. Lekin u botga hali «Start» bosmagan — bosishini ayting."); await reload();
+    };
+    V.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+      if (!b.dataset.s) { b.dataset.s = 1; b.textContent = "Aniqmi?"; return; }
+      await call("adminOchir", { id: b.dataset.del }); toast("Olib tashlandi"); await reload();
+    });
   }
 
   /* ---------- Kanal rejasi ---------- */

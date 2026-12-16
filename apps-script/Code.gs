@@ -8,7 +8,7 @@
  * 2. sheets.new → yangi jadval → Kengaytmalar → Apps Script → shu kodni to'liq qo'ying → Saqlash.
  * 3. ⚙ Loyiha sozlamalari → Script Properties:
  *      BOT_TOKEN  = yangi botning tokeni
- *      (ADMIN_IDS endi ishlatilmaydi — adminlar faqat kod ichidagi OWNER va MENTOR, pastda)
+ *      (ADMIN_IDS endi ishlatilmaydi — adminlar faqat kod ichidagi OWNER, SALOMAT va «Adminlar» varag'i, pastda)
  *      KARTA      = (ixtiyoriy) TezCheck ulanmagan bo'lsa — karta raqami, chek rasmi bilan to'lov
  *      TEZCHECK_KEY  = TezCheck maxfiy API kalit (aps_…)  } ikkalasi bo'lsa — to'lov Click/Payme/Uzum/karta
  *      TEZCHECK_DESK = TezCheck kassa kodi (cdk_…)        } orqali, kirish AVTOMATIK ochiladi
@@ -29,9 +29,18 @@ const prop = k => (P.getProperty(k) || "").trim();
 /* Admin panel, to'lovni tasdiqlash va admin xabarlari — FAQAT shu Telegram ID.
  * Script Properties'dagi ADMIN_IDS e'tiborga olinmaydi: uni kimdir o'zgartirsa ham admin bo'lolmaydi. */
 const OWNER = "8042301004";
-const MENTOR = "5842398564"; /* Salomatxon — to'liq admin, o'z paroli va o'z Telegramiga keladigan kod bilan */
-const ADMINS = () => [OWNER, MENTOR];
-const isAdmin = id => ADMINS().indexOf(String(id)) >= 0;
+const SALOMAT = "5842398564"; /* Salomatxon — doimiy to'liq admin (kodda) */
+const ROLLAR = { admin: "To'liq admin", mentor: "Mentor (vazifa va darslar)" };
+const adminRows = () => {
+  const C = CacheService.getScriptCache(), c = C.get("adl");
+  if (c) { try { return JSON.parse(c); } catch (e) {} }
+  const r = rows("Adminlar").map(x => ({ id: x.id, tg_id: String(x.tg_id), ism: x.ism, rol: x.rol, sana: x.sana ? new Date(x.sana).toISOString() : "" }));
+  C.put("adl", JSON.stringify(r), 600); return r;
+};
+const rolOf = id => { id = String(id); if (id === OWNER) return "owner"; if (id === SALOMAT) return "admin"; const r = adminRows().find(x => x.tg_id === id); return r ? r.rol : ""; };
+const ADMINS = () => [OWNER, SALOMAT].concat(adminRows().filter(r => r.rol === "admin").map(r => r.tg_id)).filter((v, i, a) => a.indexOf(v) === i);
+const isMentor = id => rolOf(id) === "mentor";
+const isAdmin = id => ADMINS().indexOf(String(id)) >= 0; /* faqat TO'LIQ adminlar (egasi, Salomatxon, qo'shilgan adminlar) */
 const NOW = () => new Date();
 const TZ = "Asia/Tashkent";
 const fmtD = d => Utilities.formatDate(new Date(d), TZ, "dd.MM.yyyy HH:mm");
@@ -65,6 +74,7 @@ const S = {
   Masterklass: ["id", "slug", "nom", "sana", "sarlavha", "tavsif", "havola", "faol"],
   MKRoyxat: ["id", "sana", "mk_id", "mk", "ism", "telefon", "manba"],
   Sessiyalar: ["token", "tg_id", "sana", "qurilma"],
+  Adminlar: ["id", "tg_id", "ism", "rol", "sana"],
   Ayollar: ["id", "sana", "ism", "telefon", "tg_id", "shahar", "kasb", "kompyuter", "daraja", "login", "parol", "holat", "izoh"],
   SmsNavbat: ["id", "sana", "telefon", "ism", "matn", "manba", "holat", "xato", "urinish", "olingan", "yuborildi", "yetkazildi"]
 };
@@ -108,7 +118,7 @@ function botName() {
 }
 
 /* ---------------- KIRISH NUQTALARI ---------------- */
-const VER = "12.15-1"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
+const VER = "12.16-0"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
 function doGet() { return out({ ok: true, bot: botName(), ver: VER }); }
 function doPost(e) {
   let d = {};
@@ -130,7 +140,7 @@ function me(token) {
   const c = CacheService.getScriptCache(); let id = c.get("s" + token);
   if (!id) { const s = rows("Sessiyalar").find(x => x.token === token); if (!s) return null; id = String(s.tg_id); c.put("s" + token, id, 21600); }
   const u = rows("Foydalanuvchilar").find(x => String(x.id) === id);
-  return u ? Object.assign(clip(u), { admin: isAdmin(id) }) : null;
+  return u ? Object.assign(clip(u), { admin: isAdmin(id) || isMentor(id), rol: rolOf(id) }) : null;
 }
 function access(id) {
   if (isAdmin(id)) return { klub: true, tugash: "", kurslar: ["*"] };
@@ -262,11 +272,17 @@ function api(d) {
   /* ----- ADMIN ----- */
   if (!u.admin) return { ok: false, err: "Ruxsat yo'q" };
   const gate = admGate(a, d, u); if (gate) return gate;
+  if (u.rol === "mentor" && ["adm", "grade"].indexOf(a) < 0 && !((a === "save" || a === "remove") && ["Kurslar", "Darslar", "Efirlar"].indexOf(d.sheet) >= 0)) return { ok: false, err: "Ruxsat yo'q" };
   if (/^sms[A-Z]/.test(a)) return smsAdmin(a, d);
+  if (a === "adminQosh" || a === "adminOchir") return adminBosh(a, d, u);
 
+  if (a === "adm" && u.rol === "mentor") {
+    const R = n => rows(n).map(clip);
+    return { ok: true, rol: "mentor", arizalar: [], users: R("Foydalanuvchilar").map(x => ({ id: x.id, ism: x.ism, username: x.username })), obunalar: [], tolovlar: [], kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), efirRoyxat: [], progress: R("Progress"), promokodlar: [], sertifikatlar: [], masterklass: [], mkRoyxat: [], ayollar: R("Ayollar").map(x => Object.assign(x, { parol: "" })), ayolMax: AYOL_MAX, tariflar: [], bot: botName(), ver: VER, avto: {} };
+  }
   if (a === "adm") {
     const R = n => rows(n).map(clip);
-    return { ok: true, arizalar: R("Arizalar"), users: R("Foydalanuvchilar"), obunalar: R("Obunalar"), tolovlar: R("Tolovlar"), kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), efirRoyxat: R("EfirRoyxat"), progress: R("Progress"), promokodlar: R("Promokodlar"), sertifikatlar: R("Sertifikatlar"), masterklass: R("Masterklass"), mkRoyxat: R("MKRoyxat"), ayollar: R("Ayollar").map(x => Object.assign(x, { parol: "" })), ayolMax: AYOL_MAX, tariflar: TARIFLAR, tezcheck: tcOn(), bot: botName(), ver: VER,
+    return { ok: true, arizalar: R("Arizalar"), users: R("Foydalanuvchilar"), obunalar: R("Obunalar"), tolovlar: R("Tolovlar"), kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), efirRoyxat: R("EfirRoyxat"), progress: R("Progress"), promokodlar: R("Promokodlar"), sertifikatlar: R("Sertifikatlar"), masterklass: R("Masterklass"), mkRoyxat: R("MKRoyxat"), ayollar: R("Ayollar").map(x => Object.assign(x, { parol: "" })), ayolMax: AYOL_MAX, rol: u.rol, adminlar: u.rol === "owner" ? adminRows().concat([{ id: "_s", tg_id: SALOMAT, ism: "Salomatxon", rol: "admin", doimiy: true }]) : [], roller: ROLLAR, tariflar: TARIFLAR, tezcheck: tcOn(), bot: botName(), ver: VER,
       avto: { promo: sotuvKod(), n1: Number(prop("SOTUV_N1") || 0), n2: Number(prop("SOTUV_N2") || 0), yoqilgan: ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === "sotuv") } };
   }
   if (a === "sertCfg") return { ok: true, s: sigs().map(g => { let img = ""; if (g.file) { try { const b = DriveApp.getFileById(g.file).getBlob(); img = "data:" + b.getContentType() + ";base64," + Utilities.base64Encode(b.getBytes()); } catch (e) {} } return { n: g.n, ism: g.ism, rol: g.rol, img: img }; }) };
@@ -915,6 +931,30 @@ function kanalSeed() {
   if (!rows("Promokodlar").some(x => x.kod === "EFIR15")) add("Promokodlar", { id: uid("pr"), kod: "EFIR15", foiz: 15, limit: "", ishlatildi: 0, tugash: "2026-12-31", faol: true, izoh: "15-dekabr efiri ishtirokchilari uchun" });
   P.forEach(x => add("KanalPost", { id: uid("k"), vaqt: T(x[0], x[1]), kanal: k, tur: x[2], matn: x[3], rasm: "", variantlar: x[4] || "", holat: "Qoralama", natija: "seed" }));
   return { ok: true, n: P.length };
+}
+
+/* ---------------- ADMINLAR BOSHQARUVI (faqat egasi) ---------------- */
+function adminBosh(a, d, u) {
+  if (u.rol !== "owner") return { ok: false, err: "Adminlarni faqat egasi boshqaradi" };
+  const C = CacheService.getScriptCache();
+  if (a === "adminOchir") {
+    const r = rows("Adminlar").find(x => String(x.id) === String(d.id)); if (!r) return { ok: false, err: "Topilmadi" };
+    del("Adminlar", "id", r.id); C.remove("adl");
+    ["ADMIN_PAROL_", "ADM_QULF_", "ADM_XATO_"].forEach(k => P.deleteProperty(k + r.tg_id));
+    send(r.tg_id, "ℹ️ Sizning admin huquqingiz olib tashlandi.");
+    return { ok: true };
+  }
+  const id = String(d.tg_id || "").replace(/\D/g, ""), ism = clean(d.ism, 60), rol = d.rol === "mentor" ? "mentor" : d.rol === "admin" ? "admin" : "";
+  if (id.length < 5 || id.length > 15) return { ok: false, err: "Telegram ID noto'g'ri (faqat raqamlar)" };
+  if (ism.length < 2) return { ok: false, err: "Ismni yozing" };
+  if (!rol) return { ok: false, err: "Rolni tanlang" };
+  if (id === OWNER || id === SALOMAT) return { ok: false, err: "Bu odam allaqachon doimiy adminlar ichida" };
+  const ex = rows("Adminlar").find(x => String(x.tg_id) === id);
+  if (ex) upd("Adminlar", "id", ex.id, { ism: ism, rol: rol }); else add("Adminlar", { id: uid("a"), tg_id: id, ism: ism, rol: rol, sana: NOW() });
+  C.remove("adl");
+  const site = prop("SAYT") || "https://xusniddintech.uz";
+  const r = send(id, "👋 <b>" + esc(ism) + "</b>, siz Xusniddin Tech platformasida <b>" + esc(ROLLAR[rol]) + "</b> qilib tayinlandingiz.\n\n🔐 Panel: " + site + "/admin/\nBirinchi kirishda o'z parolingizni o'rnatasiz, kirish kodi shu botga keladi.", { reply_markup: { inline_keyboard: [[{ text: "Panelni ochish", url: site + "/admin/" }]] } });
+  return { ok: true, botda: !!(r && r.ok) };
 }
 
 /* ---------------- AYOLLAR UCHUN BEPUL KURS ----------------
