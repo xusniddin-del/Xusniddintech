@@ -64,6 +64,7 @@ const S = {
   Masterklass: ["id", "slug", "nom", "sana", "sarlavha", "tavsif", "havola", "faol"],
   MKRoyxat: ["id", "sana", "mk_id", "mk", "ism", "telefon", "manba"],
   Sessiyalar: ["token", "tg_id", "sana", "qurilma"],
+  Ayollar: ["id", "sana", "ism", "telefon", "tg_id", "shahar", "kasb", "kompyuter", "daraja", "login", "parol", "holat", "izoh"],
   SmsNavbat: ["id", "sana", "telefon", "ism", "matn", "manba", "holat", "xato", "urinish", "olingan", "yuborildi", "yetkazildi"]
 };
 const HDR = {};
@@ -106,7 +107,7 @@ function botName() {
 }
 
 /* ---------------- KIRISH NUQTALARI ---------------- */
-const VER = "12.14-2"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
+const VER = "12.15-0"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
 function doGet() { return out({ ok: true, bot: botName(), ver: VER }); }
 function doPost(e) {
   let d = {};
@@ -199,6 +200,10 @@ function api(d) {
     return { ok: true, st: "ok", token: token };
   }
 
+  if (a === "ayolInfo") return { ok: true, max: AYOL_MAX, band: ayolBand(), bosh: AYOL_BOSH };
+  if (a === "ayolReg") return ayolReg(d);
+  if (a === "parolKirish") return parolKirish(d);
+
   if (a === "sertTekshir") {
     const c = rows("Sertifikatlar").find(x => x.id === clean(d.id, 20).toUpperCase());
     return c ? { ok: true, ism: c.ism, kurs: c.kurs, sana: Utilities.formatDate(new Date(c.sana), TZ, "dd.MM.yyyy"), id: c.id } : { ok: false };
@@ -229,7 +234,7 @@ function api(d) {
         })
       })),
       topshiriqlar: tops,
-      efirlar: ef.map(e => Object.assign(e, { sana: e.sana ? new Date(e.sana).toISOString() : "", youtube: acc.klub ? e.youtube : "", havola: acc.klub ? e.havola : "" }))
+      efirlar: ef.map(e => { const ok = acc.klub || (canSee(acc, "ayollar") && /ayollar/i.test(e.nom || "")); return Object.assign(e, { sana: e.sana ? new Date(e.sana).toISOString() : "", youtube: ok ? e.youtube : "", havola: ok ? e.havola : "" }); })
     };
   }
   if (a === "done") {
@@ -260,7 +265,7 @@ function api(d) {
 
   if (a === "adm") {
     const R = n => rows(n).map(clip);
-    return { ok: true, arizalar: R("Arizalar"), users: R("Foydalanuvchilar"), obunalar: R("Obunalar"), tolovlar: R("Tolovlar"), kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), efirRoyxat: R("EfirRoyxat"), progress: R("Progress"), promokodlar: R("Promokodlar"), sertifikatlar: R("Sertifikatlar"), masterklass: R("Masterklass"), mkRoyxat: R("MKRoyxat"), tariflar: TARIFLAR, tezcheck: tcOn(), bot: botName(), ver: VER,
+    return { ok: true, arizalar: R("Arizalar"), users: R("Foydalanuvchilar"), obunalar: R("Obunalar"), tolovlar: R("Tolovlar"), kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), efirRoyxat: R("EfirRoyxat"), progress: R("Progress"), promokodlar: R("Promokodlar"), sertifikatlar: R("Sertifikatlar"), masterklass: R("Masterklass"), mkRoyxat: R("MKRoyxat"), ayollar: R("Ayollar").map(x => Object.assign(x, { parol: "" })), ayolMax: AYOL_MAX, tariflar: TARIFLAR, tezcheck: tcOn(), bot: botName(), ver: VER,
       avto: { promo: sotuvKod(), n1: Number(prop("SOTUV_N1") || 0), n2: Number(prop("SOTUV_N2") || 0), yoqilgan: ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === "sotuv") } };
   }
   if (a === "sertCfg") return { ok: true, s: sigs().map(g => { let img = ""; if (g.file) { try { const b = DriveApp.getFileById(g.file).getBlob(); img = "data:" + b.getContentType() + ";base64," + Utilities.base64Encode(b.getBytes()); } catch (e) {} } return { n: g.n, ism: g.ism, rol: g.rol, img: img }; }) };
@@ -907,6 +912,106 @@ function kanalSeed() {
   return { ok: true, n: P.length };
 }
 
+/* ---------------- AYOLLAR UCHUN BEPUL KURS ----------------
+ * xusniddintech.uz/ayollar → ism+telefon → bot savollar beradi → login va parol → kabinet.
+ * Atigi AYOL_MAX o'rin. Kurs «ayollar» (24 dars), kabinetdagi oddiy kurs sifatida ochiladi. */
+const AYOL_MAX = 20, AYOL_BOSH = "2026-12-28";
+const AYOL_DARS = [
+  "Kompyuter qismlari, yoqish va o'chirish", "Sichqoncha va klaviatura", "Fayl va papka", "Internet va brauzer", "Qidiruv va xavfsizlik", "Telegram va pochta kompyuterda", "Word asoslari", "Word amaliyoti va mini sinov",
+  "Excel asoslari", "Excel jadval", "PDF va rasm bilan ishlash", "Canva: oddiy dizayn", "Zoom va Google Meet", "Davlat xizmatlari va onlayn to'lov xavfsizligi", "Sun'iy intellekt bilan tanishuv", "Sun'iy intellekt bilan kundalik savollar",
+  "Matn yozish va tarjima", "Rasm yaratish", "Kasb va ishga qo'llash", "Uydan ishlash yo'llari", "Yakuniy loyiha: reja", "Yakuniy loyiha: tayyorlash", "Yakuniy loyiha: taqdimot", "Sertifikat va AI Klub"
+];
+function ayolKurs() {
+  if (rows("Kurslar").some(k => k.id === "ayollar")) return;
+  add("Kurslar", { id: "ayollar", nom: "Kompyuter savodxonligi (ayollar uchun)", tavsif: "Noldan boshlab: kompyuter, internet, Word, Excel va sun'iy intellekt. Bepul, 3 oy, haftasiga 2 dars.", tartib: 0, faol: true });
+  AYOL_DARS.forEach((n, i) => add("Darslar", { id: "ayollar-" + (i + 1), kurs_id: "ayollar", tartib: i + 1, nom: n, youtube: "", daqiqa: "", vazifa: "Darsda ko'rsatilganini kompyuterda o'zingiz bajaring va natijani (qisqa izoh yoki havola) yuboring.", bepul: false }));
+}
+const ayolBand = () => rows("Ayollar").filter(r => r.holat === "Qabul").length;
+function ayolReg(d) {
+  const phone = clean(d.telefon).replace(/[^\d+]/g, ""), ism = clean(d.ism, 80);
+  if (ism.length < 2 || !/^\+998\d{9}$/.test(phone)) return { ok: false, err: "Ism va telefonni to'g'ri yozing" };
+  const lk = LockService.getScriptLock(); lk.waitLock(10000);
+  try {
+    ayolKurs();
+    let r = rows("Ayollar").find(x => String(x.telefon) === phone);
+    if (!r) { r = add("Ayollar", { id: uid("ay"), sana: NOW(), ism: ism, telefon: phone, holat: "Botda kutmoqda" }); toAdmins("🌸 <b>Ayollar kursiga yozildi</b>\n👤 " + esc(ism) + "\n📞 " + esc(phone) + "\n\nHozir " + ayolBand() + "/" + AYOL_MAX + " o'rin band."); }
+    return { ok: true, link: "https://t.me/" + botName() + "?start=ay_" + r.id, qabul: r.holat === "Qabul", toldi: ayolBand() >= AYOL_MAX && r.holat !== "Qabul" };
+  } finally { lk.releaseLock(); }
+}
+const AYOL_Q = [
+  "🏙 <b>1/4.</b> Qaysi shahar yoki tumanda yashaysiz?",
+  "💼 <b>2/4.</b> Kasbingiz nima? (masalan: shifokor, o'qituvchi, uy bekasi)"
+];
+function ayolStart(f, id) {
+  const C = CacheService.getScriptCache(), r = rows("Ayollar").find(x => x.id === id);
+  if (!r) return send(f.id, "Havola eskirgan. Qaytadan yozilish: xusniddintech.uz/ayollar");
+  upsertUser(f, r.telefon);
+  upd("Ayollar", "id", id, { tg_id: f.id });
+  if (r.holat === "Qabul") return ayolDone(f, r, true);
+  C.put("aq" + f.id, JSON.stringify({ id: id, s: 0 }), 3600);
+  return send(f.id, "Assalomu alaykum, <b>" + esc(r.ism.split(" ")[0]) + "</b>! 🌸\n\n«Kompyuter savodxonligi» bepul kursiga xush kelibsiz. 4 ta qisqa savolga javob bering — shundan keyin kabinetingiz ochiladi.\n\n" + AYOL_Q[0]);
+}
+function ayolText(f, txt) {
+  const C = CacheService.getScriptCache(), st = JSON.parse(C.get("aq" + f.id) || "{}");
+  if (!st.id) return;
+  if (st.s === 0) { upd("Ayollar", "id", st.id, { shahar: clean(txt, 60) }); C.put("aq" + f.id, JSON.stringify({ id: st.id, s: 1 }), 3600); return send(f.id, AYOL_Q[1]); }
+  if (st.s === 1) {
+    upd("Ayollar", "id", st.id, { kasb: clean(txt, 60) }); C.put("aq" + f.id, JSON.stringify({ id: st.id, s: 2 }), 3600);
+    return send(f.id, "💻 <b>3/4.</b> Uyda kompyuter yoki noutbukingiz bormi?\n<i>Vazifalarni kompyuterda bajarish shart.</i>", { reply_markup: { inline_keyboard: [[{ text: "Ha, bor", callback_data: "ay:k1" }, { text: "Hozircha yo'q", callback_data: "ay:k0" }]] } });
+  }
+  return send(f.id, "Iltimos, pastdagi tugmalardan birini tanlang 👇");
+}
+function ayolCb(f, q, v) {
+  const C = CacheService.getScriptCache(), st = JSON.parse(C.get("aq" + f.id) || "{}");
+  const ed = t => tg("editMessageText", { chat_id: f.id, message_id: q.message.message_id, text: t, parse_mode: "HTML" });
+  if (!st.id) return ed("⌛ Savollar eskirgan. Havolani qaytadan bosing yoki xusniddintech.uz/ayollar ga kiring.");
+  if (v === "k0" || v === "k1") {
+    upd("Ayollar", "id", st.id, { kompyuter: v === "k1" ? "Ha" : "Yo'q" }); C.put("aq" + f.id, JSON.stringify({ id: st.id, s: 3 }), 3600);
+    tg("editMessageText", { chat_id: f.id, message_id: q.message.message_id, text: "💻 Kompyuter: <b>" + (v === "k1" ? "bor" : "hozircha yo'q") + "</b>", parse_mode: "HTML" });
+    return send(f.id, "🎯 <b>4/4.</b> Kompyuterda qanchalik ishlay olasiz?", { reply_markup: { inline_keyboard: [[{ text: "Umuman bilmayman", callback_data: "ay:d0" }], [{ text: "Telefonda yaxshi ishlayman", callback_data: "ay:d1" }], [{ text: "Ozgina bilaman", callback_data: "ay:d2" }]] } });
+  }
+  if (/^d[012]$/.test(v)) {
+    const dn = ["Umuman bilmaydi", "Telefonda ishlaydi", "Ozgina biladi"][+v[1]];
+    ed("🎯 Daraja: <b>" + dn + "</b>"); C.remove("aq" + f.id);
+    const lk = LockService.getScriptLock(); lk.waitLock(10000);
+    try {
+      let r = rows("Ayollar").find(x => x.id === st.id); if (!r) return;
+      upd("Ayollar", "id", st.id, { daraja: dn });
+      if (r.kompyuter !== "Ha") { upd("Ayollar", "id", st.id, { holat: "Kompyuter yo'q" }); toAdmins("🌸 Ayollar kursi: <b>" + esc(r.ism) + "</b> — kompyuteri yo'q, qabul qilinmadi."); return send(f.id, "Rahmat, <b>" + esc(r.ism.split(" ")[0]) + "</b>! 🌸\n\nKurs vazifalari kompyuterda bajariladi, shuning uchun kompyuter bo'lishi shart. Kompyuter topilganda shu havolani qayta bosing — o'rningizni ochamiz."); }
+      if (ayolBand() >= AYOL_MAX) { upd("Ayollar", "id", st.id, { holat: "Navbat" }); toAdmins("🌸 Ayollar kursi: o'rinlar to'ldi. Navbatga yozildi: <b>" + esc(r.ism) + "</b>"); return send(f.id, "Rahmat, <b>" + esc(r.ism.split(" ")[0]) + "</b>! 🌸\n\nBu guruhdagi " + AYOL_MAX + " ta o'rin to'ldi. Siz <b>navbatga</b> yozildingiz — o'rin bo'shasa yoki yangi guruh ochilsa, birinchi bo'lib shu yerda xabar beraman."); }
+      upd("Ayollar", "id", st.id, { holat: "Qabul" });
+      grant2(f.id);
+      r = rows("Ayollar").find(x => x.id === st.id);
+      toAdmins("🌸 <b>Ayollar kursiga qabul qilindi</b> (" + ayolBand() + "/" + AYOL_MAX + ")\n👤 " + esc(r.ism) + "\n📞 " + esc(r.telefon) + "\n🏙 " + esc(r.shahar) + " · 💼 " + esc(r.kasb) + "\n🎯 " + esc(dn));
+      return ayolDone(f, r, false);
+    } finally { lk.releaseLock(); }
+  }
+}
+function grant2(tgId) {
+  if (!rows("Obunalar").some(o => String(o.tg_id) === String(tgId) && o.tur === "kurs" && o.kurs_id === "ayollar"))
+    add("Obunalar", { id: uid("o"), tg_id: tgId, tur: "kurs", kurs_id: "ayollar", boshlanish: NOW(), tugash: "", summa: 0, izoh: "Ayollar bepul kursi" });
+}
+const ayolLogin = r => String(r.telefon).replace(/\D/g, "").slice(-9);
+const ayolHash = (l, p) => sha("ayol|" + l + "|" + p);
+function ayolDone(f, r, qayta) {
+  const login = ayolLogin(r), A = "abcdefghjkmnpqrstuvwxyz23456789";
+  let parol = ""; for (let i = 0; i < 6; i++) parol += A[Math.floor(Math.random() * A.length)];
+  upd("Ayollar", "id", r.id, { login: login, parol: ayolHash(login, parol) });
+  const site = prop("SAYT") || "https://xusniddintech.uz";
+  return send(f.id, (qayta ? "Siz allaqachon ro'yxatdasiz ✅\nYangi parol berildi.\n\n" : "🎉 <b>Tabriklaymiz, siz kursga qabul qilindingiz!</b>\n\n") + "🔑 <b>Kabinetga kirish</b>\nLogin: <code>" + login + "</code>\nParol: <code>" + parol + "</code>\n\n📅 Darslar <b>28-dekabrdan</b> boshlanadi, haftasiga 2 marta, soat 18:00 da.\nJonli efir havolasi va vazifalar kabinetda bo'ladi.\n\n<i>Parolni saqlab qo'ying. Unutsangiz, shu botda havolani qayta bosing — yangisini beraman.</i>", { reply_markup: { inline_keyboard: [[{ text: "🎓 Kabinetni ochish", url: site + "/kabinet/" }]] } });
+}
+function parolKirish(d) {
+  const C = CacheService.getScriptCache(), login = clean(d.login, 20).replace(/\D/g, "").slice(-9), p = String(d.parol || "").trim().toLowerCase().slice(0, 30), k = "pk" + login;
+  if (login.length !== 9 || !p) return { ok: false, err: "Login va parolni yozing" };
+  const n = Number(C.get(k) || 0); if (n >= 5) return { ok: false, err: "Juda ko'p urinish. 15 daqiqadan keyin qayta urinib ko'ring." };
+  const r = rows("Ayollar").find(x => x.holat === "Qabul" && x.login === login);
+  if (!r || !r.parol || r.parol !== ayolHash(login, p)) { C.put(k, String(n + 1), 900); return { ok: false, err: "Login yoki parol noto'g'ri" }; }
+  C.remove(k);
+  const token = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
+  add("Sessiyalar", { token: token, tg_id: r.tg_id, sana: NOW(), qurilma: clean(d.ua, 80) || "login-parol" });
+  return { ok: true, token: token };
+}
+
 /* ---------------- BOT ---------------- */
 function upsertUser(f, phone, ref) {
   const id = String(f.id), ism = [f.first_name, f.last_name].filter(Boolean).join(" ");
@@ -939,6 +1044,7 @@ function bot(up) {
       C.put("pay" + f.id, t.id + (pr ? "|" + pr.kod : ""), 3600);
       return send(f.id, "💳 <b>" + esc(t.nom) + "</b>\nSumma: <b>" + som(hisob(f.id, t, pr).sum) + "</b>\n\nKarta: <code>" + esc(prop("KARTA") || "admin yuboradi") + "</code>\n\nTo'lov qilib, <b>chek rasmini shu yerga yuboring</b>. Admin tekshirgach, kirish avtomatik ochiladi.");
     }
+    if (data.indexOf("ay:") === 0) return ayolCb(f, q, data.slice(3));
     if (data === "promo") { C.put("ap" + f.id, "1", 600); return send(f.id, "🎟 Promokodni yozing:"); }
     if (data.indexOf("chk:") === 0) {
       const p0 = rows("Tolovlar").find(x => x.id === data.slice(4) && String(x.tg_id) === String(f.id));
@@ -962,6 +1068,9 @@ function bot(up) {
     upsertUser(f, "+" + String(m.contact.phone_number).replace(/\D/g, ""));
     return send(f.id, "✅ Raqam saqlandi.", { reply_markup: MENU });
   }
+
+  if (txt.indexOf("/start ay_") === 0) return ayolStart(f, txt.slice(10).trim());
+  if (C.get("aq" + f.id) && txt && txt[0] !== "/") return ayolText(f, txt);
 
   if (txt.indexOf("/start login_") === 0) {
     const code = txt.slice(13).trim(), raw = C.get("L" + code);

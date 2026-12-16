@@ -37,7 +37,18 @@ window.XT = (() => {
       <div class="wait" id="wait" hidden><div class="spin"></div><b>Telegram'da «Ha, bu men» ni bosing</b><p class="mut" style="font-size:14px">Bot ochilmadimi? <a id="tgLink" href="#" target="_blank" rel="noopener">Shu yerni bosing</a></p></div>
       <p class="mut" id="lerr" hidden></p>
       <p class="mut" style="font-size:13px">Parol kerak emas. Telegram akkauntingiz orqali xavfsiz kirasiz.</p>
+      ${root.id !== "admin" && !/admin/.test(location.pathname) ? `<details class="lp" style="margin-top:6px"><summary class="mut" style="cursor:pointer;font-size:14px">Login va parol bilan kirish (ayollar kursi)</summary>
+        <div style="display:grid;gap:8px;margin-top:10px"><input id="lpL" inputmode="numeric" placeholder="Login (9 raqam)" autocomplete="username" maxlength="12" style="height:46px;padding:0 14px;border:1px solid #d9d9d9;border-radius:12px;font:inherit">
+        <input id="lpP" type="password" placeholder="Parol" autocomplete="current-password" maxlength="20" style="height:46px;padding:0 14px;border:1px solid #d9d9d9;border-radius:12px;font:inherit">
+        <button class="btn p" id="lpGo" type="button">Kirish</button><p class="mut" id="lpE" style="font-size:13px;color:#c0392b" hidden></p></div></details>` : ""}
     </div></div>`;
+    const lg = $("#lpGo");
+    if (lg) lg.addEventListener("click", async () => {
+      const e = $("#lpE"); e.hidden = true; lg.disabled = true;
+      try { const r = await call("parolKirish", { login: $("#lpL").value, parol: $("#lpP").value, ua: "login-parol" }); if (r.ok) { setToken(r.token); location.reload(); return; } e.textContent = r.err || "Xatolik"; }
+      catch (x) { e.textContent = "Ulanib bo'lmadi. Internetni tekshiring."; }
+      e.hidden = false; lg.disabled = false;
+    });
     const err = m => { const e = $("#lerr"); e.textContent = m; e.hidden = false; $("#wait").hidden = true; $("#tgIn").hidden = false; };
     $("#tgIn").addEventListener("click", async () => {
       $("#lerr").hidden = true;
