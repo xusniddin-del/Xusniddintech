@@ -520,7 +520,7 @@
     const cur = TABS.find(t => t[0] === ayTab), L = cur[2], site = location.origin.indexOf("github.io") > 0 ? "https://xusniddintech.uz" : location.origin;
     const chip = h => `<span class="chip ${h === "Qabul" ? "g" : h === "Navbat" || h === "Botda kutmoqda" || h === "Jarayonda" ? "" : "r"}">${esc(h || "—")}</span>`;
     const btn = (r, h, t, c) => r.holat === h ? "" : `<button class="btn ${c} sm" data-ay="${esc(r.id)}" data-h="${h}">${t}</button>`;
-    const acts = r => r.arxiv_sana !== undefined && r.arxiv_sana !== "" ? `<button class="btn g sm" data-tk="${esc(r.id)}">↩ Qaytarish</button>` : `${btn(r, "Qabul", "✅ Qabul qilish", "")}${btn(r, "Jarayonda", "⏳ Jarayonda", "g")}${btn(r, "Bekor", "✖ Bekor qilish", "g")}`;
+    const acts = r => r.arxiv_sana !== undefined && r.arxiv_sana !== "" ? `<button class="btn g sm" data-tk="${esc(r.id)}">↩ Qaytarish</button>` : r.holat === "Qabul" ? btn(r, "Bekor", "✖ Bekor qilish", "g") : `${btn(r, "Qabul", "✅ Qabul qilish", "")}${btn(r, "Jarayonda", "⏳ Jarayonda", "g")}${btn(r, "Bekor", "✖ Bekor qilish", "g")}`;
     V.innerHTML = `<div class="row"><p class="mut">Ro'yxat sahifasi: <a href="${site}/ayollar/" target="_blank" style="font-family:var(--mono)">${site.replace(/^https?:\/\//, "")}/ayollar/</a></p><button class="btn g sm sp" id="xe">⬇ Excel</button></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px">${TABS.map(t => `<button class="btn ${t[0] === ayTab ? "" : "g"} sm" data-tab="${t[0]}">${t[1]} · ${t[2].length}${t[0] === "qab" ? " / " + MAX : ""}</button>`).join("")}</div>
       <div class="card pad" style="margin-bottom:16px"><b>👥 Yopiq guruh havolasi</b>
