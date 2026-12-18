@@ -120,7 +120,7 @@ function botName() {
 }
 
 /* ---------------- KIRISH NUQTALARI ---------------- */
-const VER = "12.19-2"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
+const VER = "12.19-3"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
 function doGet() { return out({ ok: true, bot: botName(), ver: VER }); }
 function doPost(e) {
   let d = {};
@@ -1174,9 +1174,11 @@ function ayolSet(d) {
     ayolDone({ id: r.tg_id }, rows("Ayollar").find(x => x.id === id), was);
     return { ok: true };
   }
-  upd("Ayollar", "id", id, { holat: h });
-  if (r.holat === "Qabul") { upd("Ayollar", "id", id, { parol: "" }); const o = rows("Obunalar").find(x => String(x.tg_id) === String(r.tg_id) && x.tur === "kurs" && x.kurs_id === "ayollar"); if (o) del("Obunalar", "id", o.id); }
-  return { ok: true };
+  if (h === "Jarayonda") { upd("Ayollar", "id", id, { holat: h }); return { ok: true }; }
+  /* Bekor: butunlay o'chiriladi (ro'yxat, kabinet, bot holati) */
+  if (r.tg_id) { const o = rows("Obunalar").find(x => String(x.tg_id) === String(r.tg_id) && x.tur === "kurs" && x.kurs_id === "ayollar"); if (o) del("Obunalar", "id", o.id); try { CacheService.getScriptCache().remove("aq" + r.tg_id); } catch (e) {} }
+  del("Ayollar", "id", id);
+  return { ok: true, o: 1 };
 }
 function ayolGuruhYubor() {
   const g = prop("AYOL_GURUH"); if (!g) return { ok: false, err: "Avval guruh havolasini saqlang" };
