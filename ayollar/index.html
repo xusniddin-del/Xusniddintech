@@ -127,7 +127,7 @@ function counter(i) {
 function done(r, ism) {
   const first = esc((ism || "").split(" ")[0]);
   $("#f").outerHTML = `<div class="form ok"><span class="ic">${r.toldi ? "⏳" : "🌸"}</span><h3>${first ? first + ", " : ""}${r.toldi ? "navbatga yozildingiz" : "oxirgi qadam qoldi"}</h3>
-    <p>${r.toldi ? "Hamma o'rinlar band. Telegram botda 4 ta savolga javob bering — o'rin bo'shasa birinchi bo'lib xabar beramiz." : "Telegram botga o'ting va 4 ta qisqa savolga javob bering. Shundan keyin login va parolingiz shu yerning o'zida beriladi."}</p>
+    <p>${r.toldi ? "Hamma o'rinlar band. Telegram botda 5 ta savolga javob bering — o'rin bo'shasa birinchi bo'lib xabar beramiz." : "Telegram botga o'ting va 5 ta qisqa savolga javob bering. Siz bilan bog'lanamiz, qabul qilingach login va parolingiz botda yuboriladi."}</p>
     <a class="btn" style="width:100%" href="${esc(r.link)}" target="_blank" rel="noopener">Botga o'tish →</a>
     <div class="steps"><div><b>1.</b>Botda «Start» ni bosing</div><div><b>2.</b>Savollarga javob bering</div><div><b>3.</b>Login va parolni oling, kabinetga kiring</div></div></div>`;
 }
