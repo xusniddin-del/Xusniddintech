@@ -114,7 +114,7 @@
   }
   const G1 = ["dash", "daromad", "arizalar", "tolovlar", "users", "vazifalar"], MENT = ["vazifalar", "kurslar", "efirlar", "ayollar"];
   const NAVU = () => A.rol === "mentor" ? NAV.filter(n => MENT.indexOf(n[0]) >= 0) : A.rol === "owner" ? NAV.concat([["adminlar", "Adminlar", IC.users]]) : NAV;
-  const NEED = "12.19-3";
+  const NEED = "12.19-4";
   async function load() { A = await call("adm"); }
   const reload = async () => { await load(); shell(); route(); };
 
@@ -532,10 +532,10 @@
     $("#gs").onclick = async () => { const r = await call("ayolGuruh", { havola: $("#gh").value.trim() }); if (r && r.ok) { A.ayolGuruh = $("#gh").value.trim(); toast("Saqlandi ✓"); } else toast((r && r.err) || "Xato"); };
     $("#gy").onclick = async function () { if (!this.dataset.s) { this.dataset.s = 1; this.textContent = "Aniqmi? Hammasiga xabar ketadi"; return; } this.disabled = true; const r = await call("ayolGuruhYubor", {}); toast(r && r.ok ? r.n + " kishiga yuborildi ✓" : (r && r.err) || "Xato"); ayollar(V); };
     V.querySelectorAll("[data-ay]").forEach(b => b.onclick = async () => {
-      const h = b.dataset.h, ask = { Qabul: "Aniqmi? Unga kabinet va guruh havolasi ketadi", Bekor: "Aniqmi? Ro'yxatdan butunlay o'chadi" };
+      const h = b.dataset.h, ask = { Qabul: "Aniqmi? Unga kabinet va guruh havolasi ketadi" };
       if (ask[h] && !b.dataset.s) { b.dataset.s = 1; b.textContent = ask[h]; return; }
       b.disabled = true; const r = await call("ayolSet", { id: b.dataset.ay, holat: h });
-      if (r && r.ok) { toast(h === "Qabul" ? "Qabul qilindi, xabar yuborildi ✓" : h === "Bekor" ? "O'chirildi ✓" : "Saqlandi ✓"); await reload(); } else { toast((r && r.err) || "Xato"); b.disabled = false; }
+      if (r && r.ok) { toast(h === "Qabul" ? "Qabul qilindi, xabar yuborildi ✓" : h === "Bekor" ? "Arxivga olindi ✓" : "Saqlandi ✓"); await reload(); } else { toast((r && r.err) || "Xato"); b.disabled = false; }
     });
   }
 

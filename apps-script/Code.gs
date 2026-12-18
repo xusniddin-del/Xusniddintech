@@ -78,6 +78,7 @@ const S = {
   Sessiyalar: ["token", "tg_id", "sana", "qurilma"],
   Adminlar: ["id", "tg_id", "ism", "rol", "sana"],
   Ayollar: ["id", "sana", "ism", "telefon", "tg_id", "shahar", "kasb", "kompyuter", "daraja", "login", "parol", "holat", "izoh", "yosh"],
+  AyollarArxiv: ["id", "sana", "ism", "telefon", "tg_id", "shahar", "kasb", "kompyuter", "daraja", "login", "parol", "holat", "izoh", "yosh", "arxiv_sana"],
   SmsNavbat: ["id", "sana", "telefon", "ism", "matn", "manba", "holat", "xato", "urinish", "olingan", "yuborildi", "yetkazildi"]
 };
 const HDR = {};
@@ -120,7 +121,7 @@ function botName() {
 }
 
 /* ---------------- KIRISH NUQTALARI ---------------- */
-const VER = "12.19-3"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
+const VER = "12.19-4"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
 function doGet() { return out({ ok: true, bot: botName(), ver: VER }); }
 function doPost(e) {
   let d = {};
@@ -287,6 +288,7 @@ function api(d) {
     return { ok: true, rol: "mentor", arizalar: [], users: R("Foydalanuvchilar").map(x => ({ id: x.id, ism: x.ism, username: x.username })), obunalar: [], tolovlar: [], kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), efirRoyxat: [], progress: R("Progress"), promokodlar: [], sertifikatlar: [], masterklass: [], mkRoyxat: [], ayollar: R("Ayollar").map(x => Object.assign(x, { parol: "" })), ayolMax: AYOL_MAX, ayolGuruh: prop("AYOL_GURUH"), tariflar: [], bot: botName(), ver: VER, avto: {} };
   }
   if (a === "adm") {
+    try { ayolBekorTozala(); } catch (e) {}
     const R = n => rows(n).map(clip);
     return { ok: true, arizalar: R("Arizalar"), users: R("Foydalanuvchilar"), obunalar: R("Obunalar"), tolovlar: R("Tolovlar"), kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), efirRoyxat: R("EfirRoyxat"), progress: R("Progress"), promokodlar: R("Promokodlar"), sertifikatlar: R("Sertifikatlar"), masterklass: R("Masterklass"), mkRoyxat: R("MKRoyxat"), ayollar: R("Ayollar").map(x => Object.assign(x, { parol: "" })), ayolMax: AYOL_MAX, ayolGuruh: prop("AYOL_GURUH"), rol: u.rol, adminlar: u.rol === "owner" ? adminRows().concat([{ id: "_s", tg_id: SALOMAT, ism: "Salomatxon", rol: "admin", doimiy: true }]) : [], roller: ROLLAR, tariflar: TARIFLAR, tezcheck: tcOn(), bot: botName(), ver: VER,
       avto: { promo: sotuvKod(), n1: Number(prop("SOTUV_N1") || 0), n2: Number(prop("SOTUV_N2") || 0), yoqilgan: ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === "sotuv") } };
@@ -1175,11 +1177,17 @@ function ayolSet(d) {
     return { ok: true };
   }
   if (h === "Jarayonda") { upd("Ayollar", "id", id, { holat: h }); return { ok: true }; }
-  /* Bekor: butunlay o'chiriladi (ro'yxat, kabinet, bot holati) */
+  /* Bekor: arxivga olinadi (ro'yxatdan chiqadi, kabinet va bot yopiladi) */
   if (r.tg_id) { const o = rows("Obunalar").find(x => String(x.tg_id) === String(r.tg_id) && x.tur === "kurs" && x.kurs_id === "ayollar"); if (o) del("Obunalar", "id", o.id); try { CacheService.getScriptCache().remove("aq" + r.tg_id); } catch (e) {} }
-  del("Ayollar", "id", id);
+  ayolArxiv(id);
   return { ok: true, o: 1 };
 }
+function ayolArxiv(id) {
+  const r = rows("Ayollar").find(x => x.id === id); if (!r) return;
+  add("AyollarArxiv", Object.assign({}, r, { holat: "Bekor", parol: "", arxiv_sana: NOW() }));
+  del("Ayollar", "id", id);
+}
+function ayolBekorTozala() { rows("Ayollar").filter(x => x.holat === "Bekor").forEach(x => { if (x.tg_id) { const o = rows("Obunalar").find(y => String(y.tg_id) === String(x.tg_id) && y.tur === "kurs" && y.kurs_id === "ayollar"); if (o) del("Obunalar", "id", o.id); } ayolArxiv(x.id); }); }
 function ayolGuruhYubor() {
   const g = prop("AYOL_GURUH"); if (!g) return { ok: false, err: "Avval guruh havolasini saqlang" };
   let n = 0;
