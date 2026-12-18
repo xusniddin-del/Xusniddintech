@@ -121,7 +121,7 @@ function botName() {
 }
 
 /* ---------------- KIRISH NUQTALARI ---------------- */
-const VER = "12.19-4"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
+const VER = "12.19-5"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
 function doGet() { return out({ ok: true, bot: botName(), ver: VER }); }
 function doPost(e) {
   let d = {};
@@ -279,18 +279,18 @@ function api(d) {
   /* ----- ADMIN ----- */
   if (!u.admin) return { ok: false, err: "Ruxsat yo'q" };
   const gate = admGate(a, d, u); if (gate) return gate;
-  if (u.rol === "mentor" && ["adm", "grade", "efirAdm", "efirHolat", "efirBelgi", "ayolSet", "ayolGuruh", "ayolGuruhYubor"].indexOf(a) < 0 && !((a === "save" || a === "remove") && ["Kurslar", "Darslar", "Efirlar"].indexOf(d.sheet) >= 0)) return { ok: false, err: "Ruxsat yo'q" };
+  if (u.rol === "mentor" && ["adm", "grade", "efirAdm", "efirHolat", "efirBelgi", "ayolSet", "ayolTiklash", "ayolGuruh", "ayolGuruhYubor"].indexOf(a) < 0 && !((a === "save" || a === "remove") && ["Kurslar", "Darslar", "Efirlar"].indexOf(d.sheet) >= 0)) return { ok: false, err: "Ruxsat yo'q" };
   if (/^sms[A-Z]/.test(a)) return smsAdmin(a, d);
   if (a === "adminQosh" || a === "adminOchir") return adminBosh(a, d, u);
 
   if (a === "adm" && u.rol === "mentor") {
     const R = n => rows(n).map(clip);
-    return { ok: true, rol: "mentor", arizalar: [], users: R("Foydalanuvchilar").map(x => ({ id: x.id, ism: x.ism, username: x.username })), obunalar: [], tolovlar: [], kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), efirRoyxat: [], progress: R("Progress"), promokodlar: [], sertifikatlar: [], masterklass: [], mkRoyxat: [], ayollar: R("Ayollar").map(x => Object.assign(x, { parol: "" })), ayolMax: AYOL_MAX, ayolGuruh: prop("AYOL_GURUH"), tariflar: [], bot: botName(), ver: VER, avto: {} };
+    return { ok: true, rol: "mentor", arizalar: [], users: R("Foydalanuvchilar").map(x => ({ id: x.id, ism: x.ism, username: x.username })), obunalar: [], tolovlar: [], kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), efirRoyxat: [], progress: R("Progress"), promokodlar: [], sertifikatlar: [], masterklass: [], mkRoyxat: [], ayollar: R("Ayollar").map(x => Object.assign(x, { parol: "" })), ayolMax: AYOL_MAX, ayolGuruh: prop("AYOL_GURUH"), ayolArxiv: R("AyollarArxiv").map(x => Object.assign(x, { parol: "" })), tariflar: [], bot: botName(), ver: VER, avto: {} };
   }
   if (a === "adm") {
     try { ayolBekorTozala(); } catch (e) {}
     const R = n => rows(n).map(clip);
-    return { ok: true, arizalar: R("Arizalar"), users: R("Foydalanuvchilar"), obunalar: R("Obunalar"), tolovlar: R("Tolovlar"), kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), efirRoyxat: R("EfirRoyxat"), progress: R("Progress"), promokodlar: R("Promokodlar"), sertifikatlar: R("Sertifikatlar"), masterklass: R("Masterklass"), mkRoyxat: R("MKRoyxat"), ayollar: R("Ayollar").map(x => Object.assign(x, { parol: "" })), ayolMax: AYOL_MAX, ayolGuruh: prop("AYOL_GURUH"), rol: u.rol, adminlar: u.rol === "owner" ? adminRows().concat([{ id: "_s", tg_id: SALOMAT, ism: "Salomatxon", rol: "admin", doimiy: true }]) : [], roller: ROLLAR, tariflar: TARIFLAR, tezcheck: tcOn(), bot: botName(), ver: VER,
+    return { ok: true, arizalar: R("Arizalar"), users: R("Foydalanuvchilar"), obunalar: R("Obunalar"), tolovlar: R("Tolovlar"), kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), efirRoyxat: R("EfirRoyxat"), progress: R("Progress"), promokodlar: R("Promokodlar"), sertifikatlar: R("Sertifikatlar"), masterklass: R("Masterklass"), mkRoyxat: R("MKRoyxat"), ayollar: R("Ayollar").map(x => Object.assign(x, { parol: "" })), ayolMax: AYOL_MAX, ayolGuruh: prop("AYOL_GURUH"), ayolArxiv: R("AyollarArxiv").map(x => Object.assign(x, { parol: "" })), rol: u.rol, adminlar: u.rol === "owner" ? adminRows().concat([{ id: "_s", tg_id: SALOMAT, ism: "Salomatxon", rol: "admin", doimiy: true }]) : [], roller: ROLLAR, tariflar: TARIFLAR, tezcheck: tcOn(), bot: botName(), ver: VER,
       avto: { promo: sotuvKod(), n1: Number(prop("SOTUV_N1") || 0), n2: Number(prop("SOTUV_N2") || 0), yoqilgan: ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === "sotuv") } };
   }
   if (a === "efirAdm") {
@@ -341,6 +341,7 @@ function api(d) {
     return { ok: true, rasm: "drive:" + f.getId() };
   }
   if (a === "ayolSet") return ayolSet(d);
+  if (a === "ayolTiklash") { const id = clean(d.id, 30), r = rows("AyollarArxiv").find(x => x.id === id); if (!r) return { ok: false, err: "Topilmadi" }; add("Ayollar", Object.assign({}, r, { holat: "Jarayonda", parol: "" })); del("AyollarArxiv", "id", id); return { ok: true }; }
   if (a === "ayolGuruh") { const h = clean(d.havola, 200); if (h && !/^https:\/\/t\.me\//i.test(h)) return { ok: false, err: "Havola https://t.me/ bilan boshlanishi kerak" }; if (h) P.setProperty("AYOL_GURUH", h); else P.deleteProperty("AYOL_GURUH"); return { ok: true }; }
   if (a === "ayolGuruhYubor") return ayolGuruhYubor();
   if (a === "kanalDel") return { ok: del("KanalPost", "id", d.id) };

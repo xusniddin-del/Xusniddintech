@@ -114,7 +114,7 @@
   }
   const G1 = ["dash", "daromad", "arizalar", "tolovlar", "users", "vazifalar"], MENT = ["vazifalar", "kurslar", "efirlar", "ayollar"];
   const NAVU = () => A.rol === "mentor" ? NAV.filter(n => MENT.indexOf(n[0]) >= 0) : A.rol === "owner" ? NAV.concat([["adminlar", "Adminlar", IC.users]]) : NAV;
-  const NEED = "12.19-4";
+  const NEED = "12.19-5";
   async function load() { A = await call("adm"); }
   const reload = async () => { await load(); shell(); route(); };
 
@@ -511,23 +511,25 @@
   }
 
   /* ---------- Ayollar kursi ---------- */
+  let ayTab = "lid";
   function ayollar(V) {
-    const L = (A.ayollar || []).slice().sort((a, b) => new Date(b.sana) - new Date(a.sana)), MAX = A.ayolMax || 20;
-    const n = h => L.filter(r => r.holat === h).length, site = location.origin.indexOf("github.io") > 0 ? "https://xusniddintech.uz" : location.origin;
+    const ALL = (A.ayollar || []).slice().sort((a, b) => new Date(b.sana) - new Date(a.sana)), ARX = (A.ayolArxiv || []).slice().sort((a, b) => new Date(b.arxiv_sana || b.sana) - new Date(a.arxiv_sana || a.sana)), MAX = A.ayolMax || 20;
+    const BEK = ["Kompyuter yo'q", "Yosh mos emas"];
+    const TABS = [["lid", "🆕 Yangi lidlar", ALL.filter(r => r.holat === "Botda kutmoqda")], ["jar", "⏳ Jarayonda", ALL.filter(r => r.holat === "Jarayonda" || r.holat === "Navbat")], ["qab", "✅ Qabul qilinganlar", ALL.filter(r => r.holat === "Qabul")], ["bek", "✖ Bekor qilinganlar", ALL.filter(r => BEK.indexOf(r.holat) >= 0).concat(ARX)], ["all", "Hammasi", ALL]];
+    if (!TABS.some(t => t[0] === ayTab)) ayTab = "lid";
+    const cur = TABS.find(t => t[0] === ayTab), L = cur[2], site = location.origin.indexOf("github.io") > 0 ? "https://xusniddintech.uz" : location.origin;
     const chip = h => `<span class="chip ${h === "Qabul" ? "g" : h === "Navbat" || h === "Botda kutmoqda" || h === "Jarayonda" ? "" : "r"}">${esc(h || "—")}</span>`;
     const btn = (r, h, t, c) => r.holat === h ? "" : `<button class="btn ${c} sm" data-ay="${esc(r.id)}" data-h="${h}">${t}</button>`;
+    const acts = r => r.arxiv_sana !== undefined && r.arxiv_sana !== "" ? `<button class="btn g sm" data-tk="${esc(r.id)}">↩ Qaytarish</button>` : `${btn(r, "Qabul", "✅ Qabul qilish", "")}${btn(r, "Jarayonda", "⏳ Jarayonda", "g")}${btn(r, "Bekor", "✖ Bekor qilish", "g")}`;
     V.innerHTML = `<div class="row"><p class="mut">Ro'yxat sahifasi: <a href="${site}/ayollar/" target="_blank" style="font-family:var(--mono)">${site.replace(/^https?:\/\//, "")}/ayollar/</a></p><button class="btn g sm sp" id="xe">⬇ Excel</button></div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:12px 0 16px">
-        <div class="card pad stat"><span>Qabul qilingan</span><b>${n("Qabul")} / ${MAX}</b></div>
-        <div class="card pad stat"><span>Jarayonda</span><b>${n("Jarayonda")}</b></div>
-        <div class="card pad stat"><span>Navbatda</span><b>${n("Navbat")}</b></div>
-        <div class="card pad stat"><span>Botda kutmoqda</span><b>${n("Botda kutmoqda")}</b></div>
-        <div class="card pad stat"><span>Kompyuter yo'q / yosh</span><b>${n("Kompyuter yo'q") + n("Yosh mos emas")}</b></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px">${TABS.map(t => `<button class="btn ${t[0] === ayTab ? "" : "g"} sm" data-tab="${t[0]}">${t[1]} · ${t[2].length}${t[0] === "qab" ? " / " + MAX : ""}</button>`).join("")}</div>
       <div class="card pad" style="margin-bottom:16px"><b>👥 Yopiq guruh havolasi</b>
         <p class="mut" style="font-size:13px;margin:6px 0 10px">Qabul qilinganlarga bot shu havolani yuboradi (Telegram guruh: https://t.me/+...).</p>
         <div class="row" style="gap:10px;flex-wrap:wrap"><input id="gh" style="flex:1;min-width:220px" placeholder="https://t.me/+xxxxxxxx" value="${esc(A.ayolGuruh || "")}"><button class="btn sm" id="gs">Saqlash</button><button class="btn g sm" id="gy">Qabul qilinganlarga yuborish (${n("Qabul")})</button></div></div>
-      ${L.length ? `<div class="card"><div class="tw"><table class="stack"><thead><tr><th>Ism</th><th>Telefon</th><th>Yosh</th><th>Shahar</th><th>Kasbi</th><th>Kompyuter</th><th>Holat</th><th>Sana</th><th>Amal</th></tr></thead><tbody>${L.map(r => `<tr><td data-l="Ism">${esc(r.ism)}</td><td data-l="Telefon">${esc(r.telefon)}</td><td data-l="Yosh">${esc(r.yosh || "—")}</td><td data-l="Shahar">${esc(r.shahar || "—")}</td><td data-l="Kasbi">${esc(r.kasb || "—")}</td><td data-l="Kompyuter">${esc(r.kompyuter || "—")}</td><td data-l="Holat">${chip(r.holat)}</td><td data-l="Sana">${esc(date(r.sana))}</td><td data-l="Amal"><div style="display:flex;gap:6px;flex-wrap:wrap">${btn(r, "Qabul", "✅ Qabul qilish", "")}${btn(r, "Jarayonda", "⏳ Jarayonda", "g")}${btn(r, "Bekor", "✖ Bekor qilish", "g")}</div></td></tr>`).join("")}</tbody></table></div></div>`
-        : `<div class="card empty"><span class="ei">${IC.users}</span><h3>Hali yozilgan yo'q</h3><p>Odamlar ro'yxatdan o'tgach shu yerda ko'rinadi.</p></div>`}`;
+      ${L.length ? `<div class="card"><div class="tw"><table class="stack"><thead><tr><th>Ism</th><th>Telefon</th><th>Yosh</th><th>Shahar</th><th>Kasbi</th><th>Kompyuter</th><th>Holat</th><th>Sana</th><th>Amal</th></tr></thead><tbody>${L.map(r => `<tr><td data-l="Ism">${esc(r.ism)}</td><td data-l="Telefon">${esc(r.telefon)}</td><td data-l="Yosh">${esc(r.yosh || "—")}</td><td data-l="Shahar">${esc(r.shahar || "—")}</td><td data-l="Kasbi">${esc(r.kasb || "—")}</td><td data-l="Kompyuter">${esc(r.kompyuter || "—")}</td><td data-l="Holat">${r.arxiv_sana ? chip("Bekor") : chip(r.holat)}</td><td data-l="Sana">${esc(date(r.sana))}</td><td data-l="Amal"><div style="display:flex;gap:6px;flex-wrap:wrap">${acts(r)}</div></td></tr>`).join("")}</tbody></table></div></div>`
+        : `<div class="card empty"><span class="ei">${IC.users}</span><h3>Bu bo'limda hozircha yo'q</h3><p>Yuqoridagi tugmalar bilan boshqa bo'limni tanlang.</p></div>`}`;
+    V.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { ayTab = b.dataset.tab; ayollar(V); });
+    V.querySelectorAll("[data-tk]").forEach(b => b.onclick = async () => { b.disabled = true; const r = await call("ayolTiklash", { id: b.dataset.tk }); if (r && r.ok) { toast("Qaytarildi: Jarayonda ✓"); await reload(); } else { toast((r && r.err) || "Xato"); b.disabled = false; } });
     $("#xe").onclick = () => csv("ayollar", [["ism", "Ism"], ["telefon", "Telefon"], ["yosh", "Yosh"], ["shahar", "Shahar"], ["kasb", "Kasbi"], ["kompyuter", "Kompyuter"], ["daraja", "Daraja"], ["holat", "Holat"], [r => date(r.sana), "Sana"]], L);
     $("#gs").onclick = async () => { const r = await call("ayolGuruh", { havola: $("#gh").value.trim() }); if (r && r.ok) { A.ayolGuruh = $("#gh").value.trim(); toast("Saqlandi ✓"); } else toast((r && r.err) || "Xato"); };
     $("#gy").onclick = async function () { if (!this.dataset.s) { this.dataset.s = 1; this.textContent = "Aniqmi? Hammasiga xabar ketadi"; return; } this.disabled = true; const r = await call("ayolGuruhYubor", {}); toast(r && r.ok ? r.n + " kishiga yuborildi ✓" : (r && r.err) || "Xato"); ayollar(V); };
