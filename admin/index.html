@@ -114,7 +114,7 @@
   }
   const G1 = ["dash", "daromad", "arizalar", "tolovlar", "users", "vazifalar"], MENT = ["vazifalar", "kurslar", "efirlar", "ayollar"];
   const NAVU = () => A.rol === "mentor" ? NAV.filter(n => MENT.indexOf(n[0]) >= 0) : A.rol === "owner" ? NAV.concat([["adminlar", "Adminlar", IC.users]]) : NAV;
-  const NEED = "12.19-1";
+  const NEED = "12.19-2";
   async function load() { A = await call("adm"); }
   const reload = async () => { await load(); shell(); route(); };
 
@@ -514,16 +514,29 @@
   function ayollar(V) {
     const L = (A.ayollar || []).slice().sort((a, b) => new Date(b.sana) - new Date(a.sana)), MAX = A.ayolMax || 20;
     const n = h => L.filter(r => r.holat === h).length, site = location.origin.indexOf("github.io") > 0 ? "https://xusniddintech.uz" : location.origin;
-    const chip = h => `<span class="chip ${h === "Qabul" ? "g" : h === "Navbat" || h === "Botda kutmoqda" ? "" : "r"}">${esc(h || "—")}</span>`;
+    const chip = h => `<span class="chip ${h === "Qabul" ? "g" : h === "Navbat" || h === "Botda kutmoqda" || h === "Jarayonda" ? "" : "r"}">${esc(h || "—")}</span>`;
+    const btn = (r, h, t, c) => r.holat === h ? "" : `<button class="btn ${c} sm" data-ay="${esc(r.id)}" data-h="${h}">${t}</button>`;
     V.innerHTML = `<div class="row"><p class="mut">Ro'yxat sahifasi: <a href="${site}/ayollar/" target="_blank" style="font-family:var(--mono)">${site.replace(/^https?:\/\//, "")}/ayollar/</a></p><button class="btn g sm sp" id="xe">⬇ Excel</button></div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:12px 0 16px">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:12px 0 16px">
         <div class="card pad stat"><span>Qabul qilingan</span><b>${n("Qabul")} / ${MAX}</b></div>
+        <div class="card pad stat"><span>Jarayonda</span><b>${n("Jarayonda")}</b></div>
         <div class="card pad stat"><span>Navbatda</span><b>${n("Navbat")}</b></div>
         <div class="card pad stat"><span>Botda kutmoqda</span><b>${n("Botda kutmoqda")}</b></div>
-        <div class="card pad stat"><span>Kompyuteri yo'q</span><b>${n("Kompyuter yo'q")}</b></div></div>
-      ${L.length ? `<div class="card"><div class="tw"><table class="stack"><thead><tr><th>Ism</th><th>Telefon</th><th>Shahar</th><th>Kasbi</th><th>Daraja</th><th>Holat</th><th>Sana</th></tr></thead><tbody>${L.map(r => `<tr><td data-l="Ism">${esc(r.ism)}</td><td data-l="Telefon">${esc(r.telefon)}</td><td data-l="Shahar">${esc(r.shahar || "—")}</td><td data-l="Kasbi">${esc(r.kasb || "—")}</td><td data-l="Daraja">${esc(r.daraja || "—")}</td><td data-l="Holat">${chip(r.holat)}</td><td data-l="Sana">${esc(date(r.sana))}</td></tr>`).join("")}</tbody></table></div></div>`
+        <div class="card pad stat"><span>Bekor / yo'q</span><b>${n("Bekor") + n("Kompyuter yo'q") + n("Yosh mos emas")}</b></div></div>
+      <div class="card pad" style="margin-bottom:16px"><b>👥 Yopiq guruh havolasi</b>
+        <p class="mut" style="font-size:13px;margin:6px 0 10px">Qabul qilinganlarga bot shu havolani yuboradi (Telegram guruh: https://t.me/+...).</p>
+        <div class="row" style="gap:10px;flex-wrap:wrap"><input id="gh" style="flex:1;min-width:220px" placeholder="https://t.me/+xxxxxxxx" value="${esc(A.ayolGuruh || "")}"><button class="btn sm" id="gs">Saqlash</button><button class="btn g sm" id="gy">Qabul qilinganlarga yuborish (${n("Qabul")})</button></div></div>
+      ${L.length ? `<div class="card"><div class="tw"><table class="stack"><thead><tr><th>Ism</th><th>Telefon</th><th>Yosh</th><th>Shahar</th><th>Kasbi</th><th>Kompyuter</th><th>Holat</th><th>Sana</th><th>Amal</th></tr></thead><tbody>${L.map(r => `<tr><td data-l="Ism">${esc(r.ism)}</td><td data-l="Telefon">${esc(r.telefon)}</td><td data-l="Yosh">${esc(r.yosh || "—")}</td><td data-l="Shahar">${esc(r.shahar || "—")}</td><td data-l="Kasbi">${esc(r.kasb || "—")}</td><td data-l="Kompyuter">${esc(r.kompyuter || "—")}</td><td data-l="Holat">${chip(r.holat)}</td><td data-l="Sana">${esc(date(r.sana))}</td><td data-l="Amal"><div style="display:flex;gap:6px;flex-wrap:wrap">${btn(r, "Qabul", "✅ Qabul qilish", "")}${btn(r, "Jarayonda", "⏳ Jarayonda", "g")}${btn(r, "Bekor", "✖ Bekor qilish", "g")}</div></td></tr>`).join("")}</tbody></table></div></div>`
         : `<div class="card empty"><span class="ei">${IC.users}</span><h3>Hali yozilgan yo'q</h3><p>Odamlar ro'yxatdan o'tgach shu yerda ko'rinadi.</p></div>`}`;
-    $("#xe").onclick = () => csv("ayollar", [["ism", "Ism"], ["telefon", "Telefon"], ["shahar", "Shahar"], ["kasb", "Kasbi"], ["kompyuter", "Kompyuter"], ["daraja", "Daraja"], ["holat", "Holat"], [r => date(r.sana), "Sana"]], L);
+    $("#xe").onclick = () => csv("ayollar", [["ism", "Ism"], ["telefon", "Telefon"], ["yosh", "Yosh"], ["shahar", "Shahar"], ["kasb", "Kasbi"], ["kompyuter", "Kompyuter"], ["daraja", "Daraja"], ["holat", "Holat"], [r => date(r.sana), "Sana"]], L);
+    $("#gs").onclick = async () => { const r = await call("ayolGuruh", { havola: $("#gh").value.trim() }); if (r && r.ok) { A.ayolGuruh = $("#gh").value.trim(); toast("Saqlandi ✓"); } else toast((r && r.err) || "Xato"); };
+    $("#gy").onclick = async function () { if (!this.dataset.s) { this.dataset.s = 1; this.textContent = "Aniqmi? Hammasiga xabar ketadi"; return; } this.disabled = true; const r = await call("ayolGuruhYubor", {}); toast(r && r.ok ? r.n + " kishiga yuborildi ✓" : (r && r.err) || "Xato"); ayollar(V); };
+    V.querySelectorAll("[data-ay]").forEach(b => b.onclick = async () => {
+      const h = b.dataset.h, ask = { Qabul: "Aniqmi? Unga kabinet va guruh havolasi ketadi", Bekor: "Aniqmi? Kabinet yopiladi" };
+      if (ask[h] && !b.dataset.s) { b.dataset.s = 1; b.textContent = ask[h]; return; }
+      b.disabled = true; const r = await call("ayolSet", { id: b.dataset.ay, holat: h });
+      if (r && r.ok) { toast(h === "Qabul" ? "Qabul qilindi, xabar yuborildi ✓" : "Saqlandi ✓"); await reload(); } else { toast((r && r.err) || "Xato"); b.disabled = false; }
+    });
   }
 
   /* ---------- Adminlar (faqat egasi) ---------- */

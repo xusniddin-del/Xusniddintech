@@ -120,7 +120,7 @@ function botName() {
 }
 
 /* ---------------- KIRISH NUQTALARI ---------------- */
-const VER = "12.19-1"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
+const VER = "12.19-2"; /* admin panel shu raqamni tekshiradi — kod yangilanmasa ogohlantiradi */
 function doGet() { return out({ ok: true, bot: botName(), ver: VER }); }
 function doPost(e) {
   let d = {};
@@ -278,17 +278,17 @@ function api(d) {
   /* ----- ADMIN ----- */
   if (!u.admin) return { ok: false, err: "Ruxsat yo'q" };
   const gate = admGate(a, d, u); if (gate) return gate;
-  if (u.rol === "mentor" && ["adm", "grade", "efirAdm", "efirHolat", "efirBelgi"].indexOf(a) < 0 && !((a === "save" || a === "remove") && ["Kurslar", "Darslar", "Efirlar"].indexOf(d.sheet) >= 0)) return { ok: false, err: "Ruxsat yo'q" };
+  if (u.rol === "mentor" && ["adm", "grade", "efirAdm", "efirHolat", "efirBelgi", "ayolSet", "ayolGuruh", "ayolGuruhYubor"].indexOf(a) < 0 && !((a === "save" || a === "remove") && ["Kurslar", "Darslar", "Efirlar"].indexOf(d.sheet) >= 0)) return { ok: false, err: "Ruxsat yo'q" };
   if (/^sms[A-Z]/.test(a)) return smsAdmin(a, d);
   if (a === "adminQosh" || a === "adminOchir") return adminBosh(a, d, u);
 
   if (a === "adm" && u.rol === "mentor") {
     const R = n => rows(n).map(clip);
-    return { ok: true, rol: "mentor", arizalar: [], users: R("Foydalanuvchilar").map(x => ({ id: x.id, ism: x.ism, username: x.username })), obunalar: [], tolovlar: [], kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), efirRoyxat: [], progress: R("Progress"), promokodlar: [], sertifikatlar: [], masterklass: [], mkRoyxat: [], ayollar: R("Ayollar").map(x => Object.assign(x, { parol: "" })), ayolMax: AYOL_MAX, tariflar: [], bot: botName(), ver: VER, avto: {} };
+    return { ok: true, rol: "mentor", arizalar: [], users: R("Foydalanuvchilar").map(x => ({ id: x.id, ism: x.ism, username: x.username })), obunalar: [], tolovlar: [], kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), efirRoyxat: [], progress: R("Progress"), promokodlar: [], sertifikatlar: [], masterklass: [], mkRoyxat: [], ayollar: R("Ayollar").map(x => Object.assign(x, { parol: "" })), ayolMax: AYOL_MAX, ayolGuruh: prop("AYOL_GURUH"), tariflar: [], bot: botName(), ver: VER, avto: {} };
   }
   if (a === "adm") {
     const R = n => rows(n).map(clip);
-    return { ok: true, arizalar: R("Arizalar"), users: R("Foydalanuvchilar"), obunalar: R("Obunalar"), tolovlar: R("Tolovlar"), kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), efirRoyxat: R("EfirRoyxat"), progress: R("Progress"), promokodlar: R("Promokodlar"), sertifikatlar: R("Sertifikatlar"), masterklass: R("Masterklass"), mkRoyxat: R("MKRoyxat"), ayollar: R("Ayollar").map(x => Object.assign(x, { parol: "" })), ayolMax: AYOL_MAX, rol: u.rol, adminlar: u.rol === "owner" ? adminRows().concat([{ id: "_s", tg_id: SALOMAT, ism: "Salomatxon", rol: "admin", doimiy: true }]) : [], roller: ROLLAR, tariflar: TARIFLAR, tezcheck: tcOn(), bot: botName(), ver: VER,
+    return { ok: true, arizalar: R("Arizalar"), users: R("Foydalanuvchilar"), obunalar: R("Obunalar"), tolovlar: R("Tolovlar"), kurslar: R("Kurslar"), darslar: R("Darslar"), topshiriqlar: R("Topshiriqlar"), efirlar: R("Efirlar"), efirRoyxat: R("EfirRoyxat"), progress: R("Progress"), promokodlar: R("Promokodlar"), sertifikatlar: R("Sertifikatlar"), masterklass: R("Masterklass"), mkRoyxat: R("MKRoyxat"), ayollar: R("Ayollar").map(x => Object.assign(x, { parol: "" })), ayolMax: AYOL_MAX, ayolGuruh: prop("AYOL_GURUH"), rol: u.rol, adminlar: u.rol === "owner" ? adminRows().concat([{ id: "_s", tg_id: SALOMAT, ism: "Salomatxon", rol: "admin", doimiy: true }]) : [], roller: ROLLAR, tariflar: TARIFLAR, tezcheck: tcOn(), bot: botName(), ver: VER,
       avto: { promo: sotuvKod(), n1: Number(prop("SOTUV_N1") || 0), n2: Number(prop("SOTUV_N2") || 0), yoqilgan: ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === "sotuv") } };
   }
   if (a === "efirAdm") {
@@ -338,6 +338,9 @@ function api(d) {
     try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (x) {}
     return { ok: true, rasm: "drive:" + f.getId() };
   }
+  if (a === "ayolSet") return ayolSet(d);
+  if (a === "ayolGuruh") { const h = clean(d.havola, 200); if (h && !/^https:\/\/t\.me\//i.test(h)) return { ok: false, err: "Havola https://t.me/ bilan boshlanishi kerak" }; if (h) P.setProperty("AYOL_GURUH", h); else P.deleteProperty("AYOL_GURUH"); return { ok: true }; }
+  if (a === "ayolGuruhYubor") return ayolGuruhYubor();
   if (a === "kanalDel") return { ok: del("KanalPost", "id", d.id) };
   if (a === "kanalApprove") { const ids = [].concat(d.ids || []); rows("KanalPost").filter(x => ids.indexOf(x.id) >= 0 && x.holat === "Qoralama").forEach(x => upd("KanalPost", "id", x.id, { holat: "Tasdiqlangan" })); return { ok: true }; }
   if (a === "kanalPreview") { const x = rows("KanalPost").find(y => y.id === d.id); if (!x) return { ok: false }; const r = kanalSend(x, u.id, true); return { ok: !!(r && r.ok), err: r && r.description }; }
@@ -1099,6 +1102,8 @@ function ayolStart(f, id) {
   upd("Ayollar", "id", id, { tg_id: f.id });
   if (r.holat === "Qabul") return ayolDone(f, r, true);
   if (r.holat === "Yosh mos emas") return send(f.id, AYOL_YOSH_YOQ);
+  if (r.holat === "Jarayonda") return send(f.id, "Arizangiz ko'rib chiqilmoqda 🌸 Tez orada siz bilan bog'lanamiz.");
+  if (r.holat === "Bekor") return send(f.id, "Afsuski, arizangiz bekor qilingan. Yangi guruhlar e'lon qilinganda @xusniddintech kanalida ko'rasiz.");
   const ya = parseInt(r.yosh, 10), yok = ya > AYOL_MIN_YOSH;
   C.put("aq" + f.id, JSON.stringify({ id: id, s: yok ? 0 : "y" }), 3600);
   return send(f.id, "Assalomu alaykum, <b>" + esc(r.ism.split(" ")[0]) + "</b>! 🌸\n\n«Kompyuter savodxonligi» bepul kursiga xush kelibsiz. 5 ta qisqa savolga javob bering — shundan keyin kabinetingiz ochiladi.\n\n" + (yok ? AYOL_Q[0] : AYOL_Q_YOSH));
@@ -1137,11 +1142,10 @@ function ayolCb(f, q, v) {
       upd("Ayollar", "id", st.id, { daraja: dn });
       if (r.kompyuter !== "Ha") { upd("Ayollar", "id", st.id, { holat: "Kompyuter yo'q" }); toAdmins("🌸 Ayollar kursi: <b>" + esc(r.ism) + "</b> — kompyuteri yo'q, qabul qilinmadi."); return send(f.id, "Rahmat, <b>" + esc(r.ism.split(" ")[0]) + "</b>! 🌸\n\nKurs vazifalari kompyuterda bajariladi, shuning uchun kompyuter bo'lishi shart. Kompyuter topilganda shu havolani qayta bosing — o'rningizni ochamiz."); }
       if (ayolBand() >= AYOL_MAX) { upd("Ayollar", "id", st.id, { holat: "Navbat" }); toAdmins("🌸 Ayollar kursi: o'rinlar to'ldi. Navbatga yozildi: <b>" + esc(r.ism) + "</b>"); return send(f.id, "Rahmat, <b>" + esc(r.ism.split(" ")[0]) + "</b>! 🌸\n\nBu guruhdagi " + AYOL_MAX + " ta o'rin to'ldi. Siz <b>navbatga</b> yozildingiz — o'rin bo'shasa yoki yangi guruh ochilsa, birinchi bo'lib shu yerda xabar beraman."); }
-      upd("Ayollar", "id", st.id, { holat: "Qabul" });
-      grant2(f.id);
+      upd("Ayollar", "id", st.id, { holat: "Jarayonda" });
       r = rows("Ayollar").find(x => x.id === st.id);
-      toAdmins("🌸 <b>Ayollar kursiga qabul qilindi</b> (" + ayolBand() + "/" + AYOL_MAX + ")\n👤 " + esc(r.ism) + "\n📞 " + esc(r.telefon) + "\n🏙 " + esc(r.shahar) + " · 💼 " + esc(r.kasb) + "\n🎯 " + esc(dn));
-      return ayolDone(f, r, false);
+      toAdmins("🌸 <b>Ayollar kursi: yangi ariza (jarayonda)</b>\n👤 " + esc(r.ism) + "\n📞 " + esc(r.telefon) + "\n🏙 " + esc(r.shahar) + " · 💼 " + esc(r.kasb) + "\n💻 Kompyuter: " + esc(r.kompyuter) + "\n🎯 " + esc(dn) + "\n\nBog'lanib, adminkada «Qabul qilish» yoki «Bekor qilish» ni bosing.");
+      return send(f.id, "Rahmat, <b>" + esc(r.ism.split(" ")[0]) + "</b>! 🌸\n\nArizangiz qabul qilindi. Tez orada siz bilan bog'lanamiz va kursga qabul qilingach, kabinet hamda yopiq guruh havolasini shu yerda yuboramiz.");
     } finally { lk.releaseLock(); }
   }
 }
@@ -1156,7 +1160,29 @@ function ayolDone(f, r, qayta) {
   let parol = ""; for (let i = 0; i < 6; i++) parol += A[Math.floor(Math.random() * A.length)];
   upd("Ayollar", "id", r.id, { login: login, parol: ayolHash(login, parol) });
   const site = prop("SAYT") || "https://xusniddintech.uz";
-  return send(f.id, (qayta ? "Siz allaqachon ro'yxatdasiz ✅\nYangi parol berildi.\n\n" : "🎉 <b>Tabriklaymiz, siz kursga qabul qilindingiz!</b>\n\n") + "🔑 <b>Kabinetga kirish</b>\nLogin: <code>" + login + "</code>\nParol: <code>" + parol + "</code>\n\n📅 Darslar <b>28-dekabrdan</b> boshlanadi, haftasiga 2 marta, soat 19:00 da.\nJonli efir havolasi va vazifalar kabinetda bo'ladi.\n\n<i>Parolni saqlab qo'ying. Unutsangiz, shu botda havolani qayta bosing — yangisini beraman.</i>", { reply_markup: { inline_keyboard: [[{ text: "🎓 Kabinetni ochish", url: site + "/kabinet/" }]] } });
+  return send(f.id, (qayta ? "Siz allaqachon ro'yxatdasiz ✅\nYangi parol berildi.\n\n" : "🎉 <b>Tabriklaymiz, siz kursga qabul qilindingiz!</b>\n\n") + "🔑 <b>Kabinetga kirish</b>\nLogin: <code>" + login + "</code>\nParol: <code>" + parol + "</code>\n\n📅 Darslar <b>28-dekabrdan</b> boshlanadi, haftasiga 2 marta, soat 19:00 da.\nJonli efir havolasi va vazifalar kabinetda bo'ladi.\n\n<i>Parolni saqlab qo'ying. Unutsangiz, shu botda havolani qayta bosing — yangisini beraman.</i>" + (prop("AYOL_GURUH") ? "\n\n👥 Yopiq guruhga qo'shiling — savollar va e'lonlar o'sha yerda." : ""), { reply_markup: { inline_keyboard: [[{ text: "🎓 Kabinetni ochish", url: site + "/kabinet/" }]].concat(prop("AYOL_GURUH") ? [[{ text: "👥 Yopiq guruhga qo'shilish", url: prop("AYOL_GURUH") }]] : []) } });
+}
+function ayolSet(d) {
+  const id = clean(d.id, 30), h = String(d.holat || ""), r = rows("Ayollar").find(x => x.id === id);
+  if (!r) return { ok: false, err: "Topilmadi" };
+  if (["Qabul", "Jarayonda", "Bekor"].indexOf(h) < 0) return { ok: false, err: "Noto'g'ri holat" };
+  if (h === "Qabul") {
+    if (r.holat !== "Qabul" && ayolBand() >= AYOL_MAX) return { ok: false, err: "O'rinlar to'ldi (" + AYOL_MAX + ")" };
+    if (!r.tg_id) return { ok: false, err: "U hali botga kirmagan, xabar yuborib bo'lmaydi" };
+    const was = r.holat === "Qabul";
+    upd("Ayollar", "id", id, { holat: "Qabul" }); grant2(r.tg_id);
+    ayolDone({ id: r.tg_id }, rows("Ayollar").find(x => x.id === id), was);
+    return { ok: true };
+  }
+  upd("Ayollar", "id", id, { holat: h });
+  if (r.holat === "Qabul") { upd("Ayollar", "id", id, { parol: "" }); const o = rows("Obunalar").find(x => String(x.tg_id) === String(r.tg_id) && x.tur === "kurs" && x.kurs_id === "ayollar"); if (o) del("Obunalar", "id", o.id); }
+  return { ok: true };
+}
+function ayolGuruhYubor() {
+  const g = prop("AYOL_GURUH"); if (!g) return { ok: false, err: "Avval guruh havolasini saqlang" };
+  let n = 0;
+  rows("Ayollar").filter(x => x.holat === "Qabul" && x.tg_id).forEach(x => { try { send(x.tg_id, "👥 <b>Yopiq guruh</b>\n\nKurs ishtirokchilari guruhiga qo'shiling — savollar, e'lonlar va yordam o'sha yerda.", { reply_markup: { inline_keyboard: [[{ text: "👥 Guruhga qo'shilish", url: g }]] } }); n++; } catch (e) {} });
+  return { ok: true, n: n };
 }
 function parolKirish(d) {
   const C = CacheService.getScriptCache(), login = clean(d.login, 20).replace(/\D/g, "").slice(-9), p = String(d.parol || "").trim().toLowerCase().slice(0, 30), k = "pk" + login;
